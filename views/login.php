@@ -7,7 +7,22 @@ $timeout = isset($_GET['timeout']);
 $loggedOut = isset($_GET['logout']);
 ?>
 <section class="auth-section">
-    <div class="auth-card">
+    <div class="auth-split">
+        <div class="auth-hero-panel">
+            <div>
+                <img src="assets/img/brand-icon.png" alt="Rendezvouya" class="auth-hero-logo">
+                <h1>Votre santé, en toute simplicité.</h1>
+                <p>Prenez rendez-vous avec vos médecins en Tunisie, simulez votre remboursement CNAM en 1 clic, consultez notre Assistant Symptômes IA et gérez votre fiche médicale sécurisée.</p>
+            </div>
+            <div class="auth-hero-pills">
+                <span>🩺 Profils Med.tn 1-2-3</span>
+                <span>🟨 Simulateur CNAM</span>
+                <span>🤖 Triage Symptômes IA</span>
+                <span>🏥 Offres Cliniques</span>
+                <span>🛒 Parapharmacie</span>
+            </div>
+        </div>
+        <div class="auth-card">
         <div class="auth-header">
             <span class="auth-badge"><i class="fa-solid fa-lock"></i> Sécurité Sessions &amp; CSRF</span>
             <h2>Connexion à Rendezvouya</h2>
@@ -80,5 +95,6 @@ $loggedOut = isset($_GET['logout']);
                 <li><strong>Clinique :</strong> <code>clinique@rendezvouya.tn</code></li>
             </ul>
         </div>
+    </div>
     </div>
 </section>

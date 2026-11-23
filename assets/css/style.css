@@ -1,15 +1,18 @@
 :root {
-    --fo-bg: #f3f6fb;
+    --fo-bg: #faf8f8;
     --fo-surface: #ffffff;
-    --fo-primary: #2563eb;
-    --fo-primary-dark: #1d4ed8;
-    --fo-emerald: #059669;
-    --fo-ink: #0f172a;
-    --fo-muted: #64748b;
-    --fo-border: #e2e8f0;
-    --fo-danger: #dc2626;
-    --fo-warning: #d97706;
-    --radius: 14px;
+    --fo-primary: #b00d22;
+    --fo-primary-dark: #8f0a1b;
+    --fo-primary-light: #fdf2f4;
+    --fo-primary-border: #f3c6cd;
+    --fo-gold: #c8a25a;
+    --fo-emerald: #15803d;
+    --fo-ink: #1f1a1c;
+    --fo-muted: #6f6265;
+    --fo-border: #e8dfe1;
+    --fo-danger: #b00d22;
+    --fo-warning: #b45309;
+    --radius: 16px;
 }
 
 * { box-sizing: border-box; }
@@ -60,19 +63,28 @@ body.front-office-body {
 }
 
 .brand-icon {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
     border-radius: 10px;
-    background: linear-gradient(135deg, var(--fo-primary), var(--fo-emerald));
-    color: #fff;
-    display: grid;
-    place-items: center;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(176, 13, 34, 0.28);
+}
+
+.brand-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .env-pill {
     font-size: 0.65rem;
-    background: #dbeafe;
-    color: var(--fo-primary-dark);
+    background: var(--fo-primary-light);
+    color: var(--fo-primary);
+    border: 1px solid var(--fo-primary-border);
     padding: 2px 8px;
     border-radius: 999px;
     vertical-align: middle;
@@ -96,17 +108,17 @@ body.front-office-body {
 }
 
 .nav-link:hover, .nav-link.active {
-    background: #eff6ff;
+    background: var(--fo-primary-light);
     color: var(--fo-primary);
 }
 
 .nav-admin-btn {
-    background: #111827;
+    background: #1f1a1c;
     color: #fff !important;
 }
 
 .cart-badge {
-    background: var(--fo-emerald);
+    background: var(--fo-primary);
     color: #fff;
     font-size: 0.72rem;
     padding: 1px 6px;
@@ -146,9 +158,9 @@ body.front-office-body {
 }
 
 .page-banner {
-    background: linear-gradient(125deg, #1e3a8a, #2563eb 60%, #059669);
+    background: linear-gradient(130deg, #5e0612, #8f0a1b 45%, #b00d22);
     color: #fff;
-    padding: 24px 28px;
+    padding: 26px 30px;
     border-radius: var(--radius);
     margin-bottom: 24px;
     display: flex;
@@ -156,6 +168,60 @@ body.front-office-body {
     align-items: center;
     gap: 16px;
     flex-wrap: wrap;
+    box-shadow: 0 10px 26px rgba(176, 13, 34, 0.22);
+}
+
+.auth-split {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 24px;
+    align-items: stretch;
+    width: min(1020px, 100%);
+}
+
+.auth-hero-panel {
+    background: linear-gradient(145deg, #5e0612, #8f0a1b 50%, #b00d22);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 36px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 14px 32px rgba(176, 13, 34, 0.24);
+}
+
+.auth-hero-logo {
+    width: 68px;
+    height: 68px;
+    border-radius: 16px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    margin-bottom: 18px;
+}
+
+.auth-hero-panel h1 {
+    font-size: 2rem;
+    line-height: 1.2;
+    margin: 0 0 12px;
+}
+
+.auth-hero-panel p {
+    opacity: 0.92;
+    margin: 0 0 20px;
+}
+
+.auth-hero-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.auth-hero-pills span {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
 }
 
 .page-banner h1 { margin: 8px 0 6px; font-size: 1.55rem; }
@@ -486,7 +552,7 @@ input:focus, select:focus, textarea:focus {
 .footer-bottom { text-align: center; border-top: 1px solid #1e293b; padding-top: 14px; color: #94a3b8; }
 
 @media (max-width: 960px) {
-    .grid-2-uneven, .doctors-grid, .products-grid, .footer-grid, .search-bar-grid, .form-grid-2 {
+    .auth-split, .grid-2-uneven, .doctors-grid, .products-grid, .footer-grid, .search-bar-grid, .form-grid-2 {
         grid-template-columns: 1fr;
     }
 }

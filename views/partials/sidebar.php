@@ -10,7 +10,7 @@ $activeTab = (string) ($activeTab ?? 'users');
 ?>
 <aside class="admin-sidebar">
     <div class="sidebar-brand">
-        <i class="fa-solid fa-shield-halved"></i>
+        <img src="assets/img/brand-icon.png" alt="Rendezvouya" style="width:36px;height:36px;border-radius:10px;">
         <div>
             <strong>Rendezvouya</strong>
             <small>Administration MVC</small>

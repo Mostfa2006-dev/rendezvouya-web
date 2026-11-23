@@ -1,13 +1,13 @@
 :root {
-    --bo-sidebar: #111827;
-    --bo-bg: #f9fafb;
+    --bo-sidebar: #1f1a1c;
+    --bo-bg: #faf8f8;
     --bo-surface: #ffffff;
-    --bo-border: #e5e7eb;
-    --bo-ink: #111827;
-    --bo-muted: #6b7280;
-    --bo-primary: #2563eb;
-    --bo-orange: #f97316;
-    --bo-danger: #dc2626;
+    --bo-border: #e8dfe1;
+    --bo-ink: #1f1a1c;
+    --bo-muted: #6f6265;
+    --bo-primary: #b00d22;
+    --bo-orange: #c8a25a;
+    --bo-danger: #b00d22;
 }
 
 * { box-sizing: border-box; }

@@ -15,8 +15,8 @@ $cartCount = (int) ($cartCount ?? 0);
 <header class="fo-navbar">
     <div class="container nav-inner">
         <a href="index.php?action=<?= $isLogged ? 'directory' : 'login' ?>" class="brand-logo">
-            <span class="brand-icon"><i class="fa-solid fa-heart-pulse"></i></span>
-            <span>Rendezvouya <small class="env-pill">FRONT OFFICE</small></span>
+            <span class="brand-icon"><img src="assets/img/brand-icon.png" alt="Rendezvouya"></span>
+            <span>Rendezvouya <small class="env-pill">Votre espace santé</small></span>
         </a>
 
         <nav class="nav-links" aria-label="Navigation principale">
