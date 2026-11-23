@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * UserModel — Entité pure MVC (Workshop 1)
+ * Contient UNIQUEMENT des attributs privés typés, des getters/setters et fromArray().
+ * Aucune requête SQL ni logique métier.
+ */
+class UserModel
+{
+    private int $id = 0;
+    private string $username = '';
+    private string $email = '';
+    private string $password = '';
+    private string $role = 'user';
+    private string $fullName = '';
+    private string $phone = '';
+    private string $governorate = 'Tunis';
+    private string $specialty = '';
+    private string $cnamMode = 'Conventionné CNAM';
+    private float $consultationFee = 60.0;
+    private string $bloodGroup = '';
+    private string $allergies = '';
+    private string $chronicConditions = '';
+    private string $createdAt = '';
+
+    public function getId(): int
+    {
+        return $this->id;
+    }
+
+    public function setId(int $id): void
+    {
+        $this->id = $id;
+    }
+
+    public function getUsername(): string
+    {
+        return $this->username;
+    }
+
+    public function setUsername(string $username): void
+    {
+        $this->username = $username;
+    }
+
+    public function getEmail(): string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(string $email): void
+    {
+        $this->email = $email;
+    }
+
+    public function getPassword(): string
+    {
+        return $this->password;
+    }
+
+    public function setPassword(string $password): void
+    {
+        $this->password = $password;
+    }
+
+    public function getRole(): string
+    {
+        return $this->role;
+    }
+
+    public function setRole(string $role): void
+    {
+        $this->role = $role;
+    }
+
+    public function getFullName(): string
+    {
+        return $this->fullName;
+    }
+
+    public function setFullName(string $fullName): void
+    {
+        $this->fullName = $fullName;
+    }
+
+    public function getPhone(): string
+    {
+        return $this->phone;
+    }
+
+    public function setPhone(string $phone): void
+    {
+        $this->phone = $phone;
+    }
+
+    public function getGovernorate(): string
+    {
+        return $this->governorate;
+    }
+
+    public function setGovernorate(string $governorate): void
+    {
+        $this->governorate = $governorate;
+    }
+
+    public function getSpecialty(): string
+    {
+        return $this->specialty;
+    }
+
+    public function setSpecialty(string $specialty): void
+    {
+        $this->specialty = $specialty;
+    }
+
+    public function getCnamMode(): string
+    {
+        return $this->cnamMode;
+    }
+
+    public function setCnamMode(string $cnamMode): void
+    {
+        $this->cnamMode = $cnamMode;
+    }
+
+    public function getConsultationFee(): float
+    {
+        return $this->consultationFee;
+    }
+
+    public function setConsultationFee(float $consultationFee): void
+    {
+        $this->consultationFee = $consultationFee;
+    }
+
+    public function getBloodGroup(): string
+    {
+        return $this->bloodGroup;
+    }
+
+    public function setBloodGroup(string $bloodGroup): void
+    {
+        $this->bloodGroup = $bloodGroup;
+    }
+
+    public function getAllergies(): string
+    {
+        return $this->allergies;
+    }
+
+    public function setAllergies(string $allergies): void
+    {
+        $this->allergies = $allergies;
+    }
+
+    public function getChronicConditions(): string
+    {
+        return $this->chronicConditions;
+    }
+
+    public function setChronicConditions(string $chronicConditions): void
+    {
+        $this->chronicConditions = $chronicConditions;
+    }
+
+    public function getCreatedAt(): string
+    {
+        return $this->createdAt;
+    }
+
+    public function setCreatedAt(string $createdAt): void
+    {
+        $this->createdAt = $createdAt;
+    }
+
+    public static function fromArray(array $row): self
+    {
+        $user = new self();
+        $user->setId((int) ($row['id'] ?? 0));
+        $user->setUsername((string) ($row['username'] ?? ''));
+        $user->setEmail((string) ($row['email'] ?? ''));
+        $user->setPassword((string) ($row['password'] ?? ''));
+        $user->setRole((string) ($row['role'] ?? 'user'));
+        $user->setFullName((string) ($row['full_name'] ?? ''));
+        $user->setPhone((string) ($row['phone'] ?? ''));
+        $user->setGovernorate((string) ($row['governorate'] ?? 'Tunis'));
+        $user->setSpecialty((string) ($row['specialty'] ?? ''));
+        $user->setCnamMode((string) ($row['cnam_mode'] ?? 'Conventionné CNAM'));
+        $user->setConsultationFee((float) ($row['consultation_fee'] ?? 60.0));
+        $user->setBloodGroup((string) ($row['blood_group'] ?? ''));
+        $user->setAllergies((string) ($row['allergies'] ?? ''));
+        $user->setChronicConditions((string) ($row['chronic_conditions'] ?? ''));
+        $user->setCreatedAt((string) ($row['created_at'] ?? ''));
+        return $user;
+    }
+}

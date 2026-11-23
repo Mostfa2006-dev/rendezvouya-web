@@ -1,0 +1,777 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../models/UserModel.php';
+require_once __DIR__ . '/../models/AppointmentModel.php';
+require_once __DIR__ . '/../models/ClinicOfferModel.php';
+require_once __DIR__ . '/../models/CandidatureModel.php';
+require_once __DIR__ . '/../models/ProductModel.php';
+require_once __DIR__ . '/../models/OrderModel.php';
+require_once __DIR__ . '/Controller.php';
+require_once __DIR__ . '/AuthController.php';
+
+/**
+ * FrontController — Orchestration des 6 Modules Front Office Rendezvouya :
+ * 1. Espace Utilisateur (Fiche & Historique)
+ * 2. Annuaire Med.tn "1-2-3 Ultra-Simple" + Simulateur CNAM + RDV Calendrier
+ * 3. Cliniques / Offres / Candidatures
+ * 4 & 5. Produits / Catégories / Panier / Paiement Carte & e-Dinar
+ * 6. Chat IA Symptômes -> Médecin + Secrétaire IA
+ */
+class FrontController extends Controller
+{
+    private PDO $db;
+    private AuthController $auth;
+
+    public function __construct(AuthController $auth)
+    {
+        $this->db = Database::getConnexion();
+        $this->auth = $auth;
+    }
+
+    // ------------------------------------------------------------------------
+    // MODULE 2 : PROFILS MED.TN SIMPLIFIES "1-2-3" & SIMULATEUR CNAM
+    // ------------------------------------------------------------------------
+
+    /**
+     * Catalogue enrichi inspiré des profils Med.tn, traduit en langage très simple "1-2-3".
+     */
+    public function getMedSpecialtyCatalog(): array
+    {
+        return [
+            'Cardiologie' => [
+                'icon'         => 'fa-heart-pulse',
+                'simple_fr'    => 'Pour le cœur, la tension, les palpitations ou l\'essoufflement.',
+                'easy_steps'   => ['1. Mesure tension & ECG au cabinet', '2. Échographie cardiaque si besoin', '3. Ordonnance & suivi CNAM APCI'],
+                'acts'         => [
+                    ['label' => 'Consultation Cardiologie + ECG', 'price' => 90],
+                    ['label' => 'Échocardiographie Doppler', 'price' => 140],
+                    ['label' => 'Contrôle tension artérielle', 'price' => 70],
+                ],
+                'languages'    => 'Arabe • Français • Anglais',
+                'hours'        => 'Lun–Ven 08:30–17:30 • Sam 08:30–13:00',
+                'cnam_code'    => 'Conventionné CNAM (Code SP-CARD)',
+                'faq'          => 'Apportez vos anciennes analyses de sang et la liste de vos médicaments.',
+            ],
+            'Dermatologie' => [
+                'icon'         => 'fa-hand-dots',
+                'simple_fr'    => 'Pour la peau, les boutons, l\'eczéma, les démangeaisons ou les allergies cutanées.',
+                'easy_steps'   => ['1. Examen à la loupe (dermatoscope)', '2. Diagnostic rapide des taches', '3. Traitement crème ou soin adapté'],
+                'acts'         => [
+                    ['label' => 'Consultation Dermatologique', 'price' => 70],
+                    ['label' => 'Dermatoscopie grains de beauté', 'price' => 95],
+                    ['label' => 'Cryothérapie verrue', 'price' => 85],
+                ],
+                'languages'    => 'Arabe • Français',
+                'hours'        => 'Lun–Sam 09:00–17:00',
+                'cnam_code'    => 'Tiers Payant CNAM (Code SP-DERM)',
+                'faq'          => 'Évitez de mettre du maquillage ou des crèmes teintées avant la visite.',
+            ],
+            'Pédiatrie' => [
+                'icon'         => 'fa-baby',
+                'simple_fr'    => 'Pour les bébés et enfants : fièvre, toux, vaccins, croissance et alimentation.',
+                'easy_steps'   => ['1. Pesée, taille et courbe de croissance', '2. Examen doux oreilles & gorge', '3. Carnet de vaccination mis à jour'],
+                'acts'         => [
+                    ['label' => 'Consultation Enfant / Bébé', 'price' => 65],
+                    ['label' => 'Suivi mensuel & Vaccin', 'price' => 65],
+                    ['label' => 'Certificat crèche / école', 'price' => 50],
+                ],
+                'languages'    => 'Arabe • Français',
+                'hours'        => 'Lun–Sam 08:30–18:00',
+                'cnam_code'    => 'Conventionné CNAM (Code SP-PED)',
+                'faq'          => 'N\'oubliez pas le carnet de santé bleu/rose de votre enfant.',
+            ],
+            'Ophtalmologie' => [
+                'icon'         => 'fa-eye',
+                'simple_fr'    => 'Pour les yeux, la vue floue, le changement de lunettes ou l\'œil rouge.',
+                'easy_steps'   => ['1. Test rapide de la vue', '2. Mesure pression oculaire', '3. Ordonnance lunettes ou collyre'],
+                'acts'         => [
+                    ['label' => 'Bilan Vue + Ordonnance Lunettes', 'price' => 80],
+                    ['label' => 'Fond d\'œil diabétique', 'price' => 110],
+                    ['label' => 'Urgence œil rouge / corps étranger', 'price' => 90],
+                ],
+                'languages'    => 'Arabe • Français',
+                'hours'        => 'Lun–Ven 08:30–17:00',
+                'cnam_code'    => 'Conventionné CNAM (Code SP-OPHT)',
+                'faq'          => 'Apportez vos lunettes actuelles. Prévoir un accompagnant en cas de gouttes.',
+            ],
+            'ORL' => [
+                'icon'         => 'fa-ear-listen',
+                'simple_fr'    => 'Pour les oreilles (otite, bouchon), le nez bouché, les angines ou les vertiges.',
+                'easy_steps'   => ['1. Examen du tympan et des sinus', '2. Nettoyage ou test auditif rapide', '3. Traitement ciblé dès le 1er jour'],
+                'acts'         => [
+                    ['label' => 'Consultation ORL complète', 'price' => 75],
+                    ['label' => 'Lavage oreille / bouchon cérumen', 'price' => 85],
+                    ['label' => 'Audiogramme tonal', 'price' => 110],
+                ],
+                'languages'    => 'Arabe • Français',
+                'hours'        => 'Lun–Sam 09:00–17:30',
+                'cnam_code'    => 'Conventionné CNAM (Code SP-ORL)',
+                'faq'          => 'Signalez si vous avez déjà pris des antibiotiques ou des gouttes auriculaires.',
+            ],
+            'Médecine Générale' => [
+                'icon'         => 'fa-stethoscope',
+                'simple_fr'    => 'Votre médecin de famille pour fièvre, fatigue, bilan complet, certificat ou orientation.',
+                'easy_steps'   => ['1. Bilan complet en 15 minutes', '2. Ordonnance simple & lisible', '3. Orientation vers spécialiste si nécessaire'],
+                'acts'         => [
+                    ['label' => 'Consultation Médecin de Famille', 'price' => 50],
+                    ['label' => 'Renouvellement ordonnance CNAM', 'price' => 45],
+                    ['label' => 'Certificat d\'aptitude médicale', 'price' => 40],
+                ],
+                'languages'    => 'Arabe • Français',
+                'hours'        => 'Lun–Sam 08:00–19:00',
+                'cnam_code'    => 'Médecin de Famille CNAM (Filière Publique/Privée)',
+                'faq'          => 'Idéal comme premier point de contact si vos symptômes touchent plusieurs zones.',
+            ],
+        ];
+    }
+
+    /**
+     * @return UserModel[]
+     */
+    public function getDoctors(string $specialty = '', string $governorate = '', string $search = ''): array
+    {
+        $sql = "SELECT * FROM users WHERE role = 'doctor'";
+        $params = [];
+
+        if ($specialty !== '') {
+            $sql .= ' AND specialty = :specialty';
+            $params[':specialty'] = $specialty;
+        }
+        if ($governorate !== '') {
+            $sql .= ' AND governorate = :governorate';
+            $params[':governorate'] = $governorate;
+        }
+        if ($search !== '') {
+            $sql .= ' AND (full_name LIKE :s1 OR specialty LIKE :s2 OR governorate LIKE :s3)';
+            $like = '%' . $search . '%';
+            $params[':s1'] = $like;
+            $params[':s2'] = $like;
+            $params[':s3'] = $like;
+        }
+
+        $sql .= ' ORDER BY full_name ASC';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        $doctors = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $doctors[] = UserModel::fromArray($row);
+        }
+        return $doctors;
+    }
+
+    public function simulateCnam(float $fee, string $cardType): array
+    {
+        $fee = max(0.0, $fee);
+        $rate = match ($cardType) {
+            'jaune' => 0.70,
+            'rouge' => 0.90,
+            'apci'  => 1.00,
+            default => 0.00,
+        };
+
+        $reimbursement = round($fee * $rate, 2);
+        $patientPay = round(max(0.0, $fee - $reimbursement), 2);
+
+        return [
+            'fee'           => $fee,
+            'rate_percent'  => (int) round($rate * 100),
+            'reimbursement' => $reimbursement,
+            'patient_pay'   => $patientPay,
+        ];
+    }
+
+    public function bookAppointment(int $patientId, array $post): array
+    {
+        $errors = [];
+        $doctorId = (int) ($post['doctor_id'] ?? 0);
+        $date = trim((string) ($post['appointment_date'] ?? ''));
+        $time = trim((string) ($post['appointment_time'] ?? ''));
+        $reason = trim((string) ($post['visit_reason'] ?? ''));
+        $cnamCard = trim((string) ($post['cnam_card_type'] ?? 'jaune'));
+        $notes = trim((string) ($post['notes'] ?? ''));
+
+        $doctor = $this->auth->findById($doctorId);
+        if ($doctor === null || $doctor->getRole() !== 'doctor') {
+            $errors[] = 'Médecin sélectionné introuvable.';
+        }
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date < date('Y-m-d')) {
+            $errors[] = 'La date du rendez-vous doit être aujourd\'hui ou une date future.';
+        }
+
+        $allowedSlots = ['08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
+        if (!in_array($time, $allowedSlots, true)) {
+            $errors[] = 'Créneau horaire invalide.';
+        }
+
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 150) {
+            $errors[] = 'Veuillez préciser le motif de la consultation (3 à 150 caractères).';
+        }
+
+        if (!in_array($cnamCard, ['jaune', 'rouge', 'apci', 'none'], true)) {
+            $cnamCard = 'jaune';
+        }
+
+        // Vérifie l'absence de double réservation pour ce médecin sur ce créneau actif
+        if (empty($errors)) {
+            $check = $this->db->prepare(
+                "SELECT COUNT(*) FROM appointments
+                 WHERE doctor_id = :doc_id AND appointment_date = :dt AND appointment_time = :tm AND status != 'cancelled'"
+            );
+            $check->execute([':doc_id' => $doctorId, ':dt' => $date, ':tm' => $time]);
+            if ((int) $check->fetchColumn() > 0) {
+                $errors[] = 'Ce créneau est déjà réservé chez ce médecin. Choisissez un autre horaire.';
+            }
+        }
+
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $sim = $this->simulateCnam($doctor->getConsultationFee(), $cnamCard);
+
+        $stmt = $this->db->prepare(
+            "INSERT INTO appointments (patient_id, doctor_id, appointment_date, appointment_time, visit_reason, cnam_card_type, estimated_reimbursement, patient_pay_rest, status, notes)
+             VALUES (:patient_id, :doctor_id, :dt, :tm, :reason, :card, :reimb, :rest, 'confirmed', :notes)"
+        );
+        $stmt->execute([
+            ':patient_id' => $patientId,
+            ':doctor_id'  => $doctorId,
+            ':dt'         => $date,
+            ':tm'         => $time,
+            ':reason'     => $reason,
+            ':card'       => $cnamCard,
+            ':reimb'      => $sim['reimbursement'],
+            ':rest'       => $sim['patient_pay'],
+            ':notes'      => $notes,
+        ]);
+
+        $this->auth->logHistory(
+            $patientId,
+            'RDV_BOOKED',
+            'RDV confirmé le ' . $date . ' à ' . $time . ' avec ' . $doctor->getFullName()
+        );
+
+        return ['success' => true, 'message' => 'Rendez-vous confirmé avec ' . $doctor->getFullName() . " le {$date} à {$time}."];
+    }
+
+    public function rescheduleAppointment(int $appointmentId, int $userId, array $post): array
+    {
+        $date = trim((string) ($post['appointment_date'] ?? ''));
+        $time = trim((string) ($post['appointment_time'] ?? ''));
+        $reason = trim((string) ($post['visit_reason'] ?? ''));
+
+        $allowedSlots = ['08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date < date('Y-m-d')) {
+            return ['success' => false, 'errors' => ['La nouvelle date doit être aujourd\'hui ou future.']];
+        }
+        if (!in_array($time, $allowedSlots, true)) {
+            return ['success' => false, 'errors' => ['Créneau horaire invalide.']];
+        }
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 150) {
+            return ['success' => false, 'errors' => ['Motif invalide (3 à 150 caractères).']];
+        }
+
+        $find = $this->db->prepare('SELECT doctor_id FROM appointments WHERE id = :id AND patient_id = :uid LIMIT 1');
+        $find->execute([':id' => $appointmentId, ':uid' => $userId]);
+        $row = $find->fetch();
+        if (!$row) {
+            return ['success' => false, 'errors' => ['Rendez-vous introuvable ou non autorisé.']];
+        }
+
+        // Règle métier : anti-double réservation sur le nouveau créneau
+        $check = $this->db->prepare(
+            "SELECT COUNT(*) FROM appointments
+             WHERE doctor_id = :doc_id AND appointment_date = :dt AND appointment_time = :tm AND status != 'cancelled' AND id != :id"
+        );
+        $check->execute([':doc_id' => (int) $row['doctor_id'], ':dt' => $date, ':tm' => $time, ':id' => $appointmentId]);
+        if ((int) $check->fetchColumn() > 0) {
+            return ['success' => false, 'errors' => ['Ce créneau est déjà occupé chez ce médecin.']];
+        }
+
+        $stmt = $this->db->prepare(
+            "UPDATE appointments
+             SET appointment_date = :dt, appointment_time = :tm, visit_reason = :reason, status = 'confirmed'
+             WHERE id = :id AND patient_id = :uid"
+        );
+        $stmt->execute([':dt' => $date, ':tm' => $time, ':reason' => $reason, ':id' => $appointmentId, ':uid' => $userId]);
+
+        $this->auth->logHistory($userId, 'RDV_UPDATED', "Reprogrammation du RDV #{$appointmentId} au {$date} à {$time}");
+        return ['success' => true, 'message' => "Rendez-vous #{$appointmentId} reprogrammé au {$date} à {$time}."];
+    }
+
+    public function cancelAppointment(int $appointmentId, int $userId): array
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE appointments SET status = 'cancelled' WHERE id = :id AND (patient_id = :uid OR doctor_id = :did)"
+        );
+        $stmt->execute([':id' => $appointmentId, ':uid' => $userId, ':did' => $userId]);
+
+        if ($stmt->rowCount() === 0) {
+            return ['success' => false, 'errors' => ['Rendez-vous introuvable ou non autorisé.']];
+        }
+
+        $this->auth->logHistory($userId, 'RDV_CANCELLED', "Annulation du rendez-vous #{$appointmentId}");
+        return ['success' => true, 'message' => "Rendez-vous #{$appointmentId} annulé."];
+    }
+
+    /**
+     * @return AppointmentModel[]
+     */
+    public function getUserAppointments(int $userId, string $role = 'user'): array
+    {
+        $sql = 'SELECT a.*, p.full_name AS patient_name, d.full_name AS doctor_name, d.specialty AS doctor_specialty, d.governorate AS doctor_governorate
+                FROM appointments a
+                JOIN users p ON a.patient_id = p.id
+                JOIN users d ON a.doctor_id = d.id';
+
+        if ($role === 'doctor') {
+            $sql .= ' WHERE a.doctor_id = :uid';
+        } else {
+            $sql .= ' WHERE a.patient_id = :uid';
+        }
+        $sql .= ' ORDER BY a.appointment_date ASC, a.appointment_time ASC';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':uid' => $userId]);
+
+        $list = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $list[] = AppointmentModel::fromArray($row);
+        }
+        return $list;
+    }
+
+    // ------------------------------------------------------------------------
+    // MODULE 3 : CLINIQUE / OFFRE / CANDIDATURE
+    // ------------------------------------------------------------------------
+
+    /**
+     * @return ClinicOfferModel[]
+     */
+    public function getClinicOffers(string $governorate = ''): array
+    {
+        $sql = "SELECT * FROM clinic_offers WHERE status = 'open'";
+        $params = [];
+
+        if ($governorate !== '') {
+            $sql .= ' AND governorate = :gov';
+            $params[':gov'] = $governorate;
+        }
+        $sql .= ' ORDER BY id DESC';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        $offers = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $offers[] = ClinicOfferModel::fromArray($row);
+        }
+        return $offers;
+    }
+
+    public function submitCandidature(int $userId, array $post): array
+    {
+        $errors = [];
+        $offerId = (int) ($post['offer_id'] ?? 0);
+        $name = trim((string) ($post['applicant_name'] ?? ''));
+        $email = trim((string) ($post['applicant_email'] ?? ''));
+        $phone = trim((string) ($post['applicant_phone'] ?? ''));
+        $specialty = trim((string) ($post['specialty'] ?? ''));
+        $exp = (int) ($post['experience_years'] ?? 0);
+        $motivation = trim((string) ($post['motivation'] ?? ''));
+
+        $checkOffer = $this->db->prepare("SELECT id, title FROM clinic_offers WHERE id = :id AND status = 'open'");
+        $checkOffer->execute([':id' => $offerId]);
+        $offer = $checkOffer->fetch();
+
+        if (!$offer) {
+            $errors[] = 'L\'offre sélectionnée n\'existe plus ou est clôturée.';
+        }
+        if (mb_strlen($name) < 3) {
+            $errors[] = 'Votre nom complet est requis (min 3 caractères).';
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors[] = 'Adresse email invalide.';
+        }
+        if (!preg_match('/^[0-9]{8}$/', preg_replace('/\s+/', '', $phone))) {
+            $errors[] = 'Téléphone invalide (8 chiffres requis).';
+        }
+        if (mb_strlen($specialty) < 2) {
+            $errors[] = 'Veuillez indiquer votre spécialité / profil.';
+        }
+        if ($exp < 0 || $exp > 50) {
+            $errors[] = 'Nombre d\'années d\'expérience invalide (0 à 50).';
+        }
+        if (mb_strlen($motivation) < 15) {
+            $errors[] = 'Votre message de motivation doit contenir au moins 15 caractères.';
+        }
+
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $stmt = $this->db->prepare(
+            "INSERT INTO candidatures (offer_id, user_id, applicant_name, applicant_email, applicant_phone, specialty, experience_years, motivation, status)
+             VALUES (:offer_id, :user_id, :name, :email, :phone, :spec, :exp, :motivation, 'pending')"
+        );
+        $stmt->execute([
+            ':offer_id'   => $offerId,
+            ':user_id'    => $userId,
+            ':name'       => $name,
+            ':email'      => $email,
+            ':phone'      => preg_replace('/\s+/', '', $phone),
+            ':spec'       => $specialty,
+            ':exp'        => $exp,
+            ':motivation' => $motivation,
+        ]);
+
+        $this->auth->logHistory($userId, 'CANDIDATURE_SENT', 'Candidature envoyée pour : ' . $offer['title']);
+        return ['success' => true, 'message' => 'Votre candidature pour « ' . $offer['title'] . ' » a été transmise à la clinique.'];
+    }
+
+    /**
+     * @return CandidatureModel[]
+     */
+    public function getUserCandidatures(int $userId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT c.*, o.title AS offer_title, o.clinic_name
+             FROM candidatures c
+             JOIN clinic_offers o ON c.offer_id = o.id
+             WHERE c.user_id = :uid
+             ORDER BY c.id DESC'
+        );
+        $stmt->execute([':uid' => $userId]);
+
+        $list = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $list[] = CandidatureModel::fromArray($row);
+        }
+        return $list;
+    }
+
+    // ------------------------------------------------------------------------
+    // MODULES 4 & 5 : PRODUIT / CATEGORIE // PANIER / CARTE / PAIEMENT
+    // ------------------------------------------------------------------------
+
+    public function getCategories(): array
+    {
+        $stmt = $this->db->query('SELECT * FROM product_categories ORDER BY id ASC');
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * @return ProductModel[]
+     */
+    public function getProducts(int $categoryId = 0): array
+    {
+        $sql = 'SELECT p.*, c.name AS category_name
+                FROM products p
+                JOIN product_categories c ON p.category_id = c.id';
+        $params = [];
+
+        if ($categoryId > 0) {
+            $sql .= ' WHERE p.category_id = :cat_id';
+            $params[':cat_id'] = $categoryId;
+        }
+        $sql .= ' ORDER BY p.id ASC';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        $products = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $products[] = ProductModel::fromArray($row);
+        }
+        return $products;
+    }
+
+    public function addToCart(int $productId, int $qty): array
+    {
+        if ($productId <= 0 || $qty <= 0 || $qty > 20) {
+            return ['success' => false, 'errors' => ['Quantité invalide (1 à 20).']];
+        }
+
+        $stmt = $this->db->prepare('SELECT id, name, price_tnd, stock FROM products WHERE id = :id');
+        $stmt->execute([':id' => $productId]);
+        $product = $stmt->fetch();
+
+        if (!$product) {
+            return ['success' => false, 'errors' => ['Produit introuvable.']];
+        }
+        if ((int) $product['stock'] < $qty) {
+            return ['success' => false, 'errors' => ['Stock insuffisant pour « ' . $product['name'] . ' ».']];
+        }
+
+        if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
+            $_SESSION['cart'] = [];
+        }
+
+        $currentQty = (int) ($_SESSION['cart'][$productId] ?? 0);
+        $nextQty = $currentQty + $qty;
+        if ($nextQty > (int) $product['stock']) {
+            return ['success' => false, 'errors' => ['Stock disponible dépassé (' . $product['stock'] . ' unités max).']];
+        }
+
+        $_SESSION['cart'][$productId] = $nextQty;
+        return ['success' => true, 'message' => '« ' . $product['name'] . ' » ajouté au panier (' . $nextQty . ').'];
+    }
+
+    public function removeFromCart(int $productId): void
+    {
+        if (isset($_SESSION['cart'][$productId])) {
+            unset($_SESSION['cart'][$productId]);
+        }
+    }
+
+    public function getCartSummary(): array
+    {
+        $cart = $_SESSION['cart'] ?? [];
+        if (empty($cart) || !is_array($cart)) {
+            return ['items' => [], 'total' => 0.0, 'count' => 0];
+        }
+
+        $items = [];
+        $total = 0.0;
+        $count = 0;
+
+        $stmt = $this->db->prepare('SELECT id, name, price_tnd, stock FROM products WHERE id = :id');
+        foreach ($cart as $pid => $qty) {
+            $stmt->execute([':id' => (int) $pid]);
+            $prod = $stmt->fetch();
+            if ($prod && (int) $qty > 0) {
+                $lineTotal = (float) $prod['price_tnd'] * (int) $qty;
+                $items[] = [
+                    'id'         => (int) $prod['id'],
+                    'name'       => (string) $prod['name'],
+                    'price_tnd'  => (float) $prod['price_tnd'],
+                    'qty'        => (int) $qty,
+                    'line_total' => $lineTotal,
+                ];
+                $total += $lineTotal;
+                $count += (int) $qty;
+            }
+        }
+
+        return ['items' => $items, 'total' => round($total, 2), 'count' => $count];
+    }
+
+    public function checkoutOrder(int $userId, array $post): array
+    {
+        $cart = $this->getCartSummary();
+        if (empty($cart['items'])) {
+            return ['success' => false, 'errors' => ['Votre panier est vide. Ajoutez un dispositif médical avant de commander.']];
+        }
+
+        $errors = [];
+        $name = trim((string) ($post['customer_name'] ?? ''));
+        $phone = preg_replace('/\s+/', '', (string) ($post['customer_phone'] ?? ''));
+        $governorate = trim((string) ($post['governorate'] ?? 'Tunis'));
+        $address = trim((string) ($post['delivery_address'] ?? ''));
+        $paymentMethod = trim((string) ($post['payment_method'] ?? 'card'));
+        $cardHolder = strtoupper(trim((string) ($post['card_holder'] ?? '')));
+        $cardNumber = preg_replace('/\D+/', '', (string) ($post['card_number'] ?? ''));
+        $cardExpiry = trim((string) ($post['card_expiry'] ?? ''));
+        $cardCvv = trim((string) ($post['card_cvv'] ?? ''));
+
+        if (mb_strlen($name) < 3) {
+            $errors[] = 'Le nom du destinataire est requis (min 3 caractères).';
+        }
+        if (!preg_match('/^[0-9]{8}$/', $phone)) {
+            $errors[] = 'Numéro de téléphone invalide (8 chiffres requis).';
+        }
+        if (!in_array($governorate, AuthController::ALLOWED_GOVERNORATES, true)) {
+            $governorate = 'Tunis';
+        }
+        if (mb_strlen($address) < 8) {
+            $errors[] = 'L\'adresse de livraison complète est requise (min 8 caractères).';
+        }
+        if (!in_array($paymentMethod, ['card', 'edinar', 'cash_on_delivery'], true)) {
+            $errors[] = 'Mode de paiement invalide.';
+        }
+
+        $cardLast4 = '';
+        if ($paymentMethod === 'card' || $paymentMethod === 'edinar') {
+            if (mb_strlen($cardHolder) < 3) {
+                $errors[] = 'Le nom du titulaire de la carte est obligatoire.';
+            }
+            if (strlen($cardNumber) < 12 || strlen($cardNumber) > 19) {
+                $errors[] = 'Numéro de carte bancaire ou e-Dinar invalide (12 à 19 chiffres).';
+            }
+            if (!preg_match('/^(0[1-9]|1[0-2])\/[0-9]{2}$/', $cardExpiry)) {
+                $errors[] = 'Date d\'expiration invalide (format MM/AA).';
+            }
+            if (!preg_match('/^[0-9]{3,4}$/', $cardCvv)) {
+                $errors[] = 'Code CVV invalide (3 ou 4 chiffres).';
+            }
+            $cardLast4 = substr($cardNumber, -4);
+        }
+
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $summaryParts = [];
+        foreach ($cart['items'] as $item) {
+            $summaryParts[] = $item['qty'] . 'x ' . $item['name'];
+        }
+        $summaryText = implode(' | ', $summaryParts);
+        $status = $paymentMethod === 'cash_on_delivery' ? 'pending' : 'paid';
+
+        $this->db->beginTransaction();
+        try {
+            $orderStmt = $this->db->prepare(
+                'INSERT INTO orders (user_id, customer_name, customer_phone, governorate, delivery_address, payment_method, card_holder, card_last4, total_tnd, status, items_summary)
+                 VALUES (:uid, :name, :phone, :gov, :addr, :pm, :holder, :last4, :total, :status, :summary)'
+            );
+            $orderStmt->execute([
+                ':uid'     => $userId,
+                ':name'    => $name,
+                ':phone'   => $phone,
+                ':gov'     => $governorate,
+                ':addr'    => $address,
+                ':pm'      => $paymentMethod,
+                ':holder'  => $cardHolder,
+                ':last4'   => $cardLast4,
+                ':total'   => $cart['total'],
+                ':status'  => $status,
+                ':summary' => $summaryText,
+            ]);
+
+            $stockStmt = $this->db->prepare('UPDATE products SET stock = stock - :qty WHERE id = :id AND stock >= :qty2');
+            foreach ($cart['items'] as $item) {
+                $stockStmt->execute([
+                    ':qty'  => $item['qty'],
+                    ':id'   => $item['id'],
+                    ':qty2' => $item['qty'],
+                ]);
+            }
+
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            return ['success' => false, 'errors' => ['Erreur lors de la validation de la commande.']];
+        }
+
+        $_SESSION['cart'] = [];
+        $this->auth->logHistory($userId, 'ORDER_PLACED', 'Commande validée (' . number_format((float) $cart['total'], 2) . ' TND)');
+
+        return [
+            'success' => true,
+            'message' => 'Commande confirmée (' . number_format((float) $cart['total'], 2) . ' TND) — Mode : ' . $paymentMethod . '.',
+        ];
+    }
+
+    /**
+     * @return OrderModel[]
+     */
+    public function getUserOrders(int $userId): array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM orders WHERE user_id = :uid ORDER BY id DESC');
+        $stmt->execute([':uid' => $userId]);
+
+        $orders = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $orders[] = OrderModel::fromArray($row);
+        }
+        return $orders;
+    }
+
+    // ------------------------------------------------------------------------
+    // MODULE 6 : CHAT IA ORIENTATION SYMPTOMES -> MEDECIN + SECRETAIRE IA
+    // ------------------------------------------------------------------------
+
+    public function analyzeSymptomsAndOrient(int $userId, array $post): array
+    {
+        $symptoms = trim((string) ($post['symptoms'] ?? ''));
+        $ageGroup = trim((string) ($post['age_group'] ?? 'adult'));
+
+        if (mb_strlen($symptoms) < 4) {
+            return [
+                'success' => false,
+                'errors'  => ['Décrivez vos symptômes en quelques mots (exemple : douleur poitrine, éruption cutanée, fièvre enfant, vision floue).'],
+            ];
+        }
+
+        if (!in_array($ageGroup, ['adult', 'child', 'senior'], true)) {
+            $ageGroup = 'adult';
+        }
+
+        $lower = mb_strtolower($symptoms, 'UTF-8');
+
+        // Détection d'urgence vitale (SAMU 190 Tunisie)
+        $isEmergency = preg_match('/(douleur\s*thoracique|oppression|perte\s*de\s*connaissance|paralysie|avc|détresse\s*respiratoire|saignement\s*abondant|étouffement|chest\s*pain|sadr)/ui', $lower) === 1;
+
+        // Cartographie Symptômes -> Spécialité Médicale
+        $specialty = 'Médecine Générale';
+        $guidance = 'Votre profil de symptômes oriente vers un Médecin Généraliste (médecin de famille) pour un bilan complet de première ligne.';
+
+        if (preg_match('/(cœur|coeur|poitrine|tension|palpitation|essoufflement|tachycardie|hypertension|cardio|9alb)/ui', $lower)) {
+            $specialty = 'Cardiologie';
+            $guidance = 'Vos symptômes évoquent un besoin d\'évaluation cardiovasculaire (ECG, mesure tensionnelle, échocardiographie). Consultez un Cardiologue rapidement.';
+        } elseif ($ageGroup === 'child' || preg_match('/(bébé|bebe|enfant|nourrisson|vaccin|pédiatr|sgir|radhi3)/ui', $lower)) {
+            $specialty = 'Pédiatrie';
+            $guidance = 'Compte tenu de l\'âge pédiatrique, un Pédiatre est le spécialiste le plus adapté pour l\'examen clinique et le suivi du carnet de santé.';
+        } elseif (preg_match('/(peau|bouton|eczéma|eczema|démangeaison|allergie|tache|acné|psoriasis|chute\s*de\s*cheveux|jeld)/ui', $lower)) {
+            $specialty = 'Dermatologie';
+            $guidance = 'Les signes cutanés nécessitent l\'avis d\'un Dermatologue (dermatoscopie, bilan allergique et prescription topique adaptée).';
+        } elseif (preg_match('/(œil|oeil|yeux|vision|vue|flou|lunette|myopie|larmoiement|3in)/ui', $lower)) {
+            $specialty = 'Ophtalmologie';
+            $guidance = 'Pour les troubles visuels ou oculaires, consultez un Ophtalmologue pour un examen de réfraction et contrôle du fond d\'œil.';
+        } elseif (preg_match('/(oreille|otite|sinus|gorge|angine|nez|vertige|acouphène|audition|wedhn)/ui', $lower)) {
+            $specialty = 'ORL';
+            $guidance = 'Les douleurs d\'oreille, sinus, gorge ou vertiges relèvent d\'un médecin ORL (Oto-Rhino-Laryngologiste).';
+        }
+
+        $urgencyBadge = $isEmergency ? 'URGENCE — Appelez le SAMU 190' : 'Orientation : ' . $specialty;
+        if ($isEmergency) {
+            $guidance = 'ALERTE URGENCE : En cas de douleur thoracique intense, paralysie ou détresse respiratoire, contactez immédiatement le SAMU 190 ou rendez-vous aux urgences les plus proches. ' . $guidance;
+        }
+
+        $matchingDoctors = $this->getDoctors($specialty);
+        if (empty($matchingDoctors)) {
+            $matchingDoctors = $this->getDoctors();
+        }
+        $recommendedDocName = !empty($matchingDoctors) ? $matchingDoctors[0]->getFullName() : 'Médecin de garde Rendezvouya';
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO ai_consultations (user_id, age_group, symptoms, recommended_specialty, recommended_doctor, urgency_badge, guidance_text)
+             VALUES (:uid, :age, :sym, :spec, :doc, :urg, :guide)'
+        );
+        $stmt->execute([
+            ':uid'   => $userId,
+            ':age'   => $ageGroup,
+            ':sym'   => $symptoms,
+            ':spec'  => $specialty,
+            ':doc'   => $recommendedDocName,
+            ':urg'   => $urgencyBadge,
+            ':guide' => $guidance,
+        ]);
+
+        $this->auth->logHistory($userId, 'AI_TRIAGE', "Orientation IA : {$specialty} ({$recommendedDocName})");
+
+        return [
+            'success'               => true,
+            'is_emergency'          => $isEmergency,
+            'recommended_specialty' => $specialty,
+            'recommended_doctor'    => $recommendedDocName,
+            'urgency_badge'         => $urgencyBadge,
+            'guidance'              => $guidance,
+            'matching_doctors'      => $matchingDoctors,
+        ];
+    }
+
+    public function getRecentAiConsultations(int $userId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT * FROM ai_consultations WHERE user_id = :uid ORDER BY id DESC LIMIT 10'
+        );
+        $stmt->execute([':uid' => $userId]);
+        return $stmt->fetchAll();
+    }
+}
