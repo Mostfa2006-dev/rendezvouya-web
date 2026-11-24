@@ -51,7 +51,17 @@ if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
     }
 }
 
-$action = (string) ($_GET['action'] ?? ($auth->isAuthenticated() ? 'directory' : 'login'));
+$homeForRole = static function (string $role): string {
+    return match ($role) {
+        'admin'  => 'admin_space',
+        'doctor' => 'doctor_space',
+        'clinic' => 'clinic_space',
+        default  => 'directory',
+    };
+};
+
+$defaultAction = $auth->isAuthenticated() ? $homeForRole((string) ($_SESSION['role'] ?? 'user')) : 'login';
+$action = (string) ($_GET['action'] ?? $defaultAction);
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
 // 4. VERIFICATION CSRF SYSTEMATIQUE SUR TOUTES LES REQUETES POST
@@ -83,7 +93,7 @@ $redirectWithFlash = static function (string $targetUrl, array $result): void {
 switch ($action) {
     case 'login':
         if ($auth->isAuthenticated()) {
-            $dest = $auth->hasRole('admin') ? 'index.php?action=admin_space' : 'index.php?action=directory';
+            $dest = 'index.php?action=' . $homeForRole((string) ($_SESSION['role'] ?? 'user'));
             header('Location: ' . $dest);
             exit;
         }
@@ -92,7 +102,7 @@ switch ($action) {
         if ($method === 'POST') {
             $res = $auth->login($_POST);
             if (!empty($res['success'])) {
-                $dest = ($res['role'] ?? '') === 'admin' ? 'index.php?action=admin_space' : 'index.php?action=directory';
+                $dest = 'index.php?action=' . $homeForRole((string) ($res['role'] ?? 'user'));
                 header('Location: ' . $dest);
                 exit;
             }
@@ -162,7 +172,8 @@ switch ($action) {
             'cartCount'    => $cartCount,
             'user'         => $user,
             'history'      => $auth->getUserHistory($uid),
-            'appointments' => $front->getUserAppointments($uid, $user->getRole()),
+            'appointments'  => $front->getUserAppointments($uid, $user->getRole()),
+            'calendarMonth' => preg_match('/^\d{4}-\d{2}$/', (string) ($_GET['month'] ?? '')) ? (string) $_GET['month'] : date('Y-m'),
             'orders'       => $front->getUserOrders($uid),
             'bloodGroups'  => AuthController::ALLOWED_BLOOD_GROUPS,
             'governorates' => AuthController::ALLOWED_GOVERNORATES,
@@ -461,7 +472,84 @@ switch ($action) {
         header('Location: index.php?action=admin_space&tab=store');
         break;
 
+    // --- ESPACE MEDECIN : AGENDA & RENDEZ-VOUS PATIENTS ---
+    case 'doctor_space':
+        $auth->requireRole('doctor');
+        $uid = (int) $_SESSION['user_id'];
+        $doctor = $auth->findById($uid);
+        $month = preg_match('/^\d{4}-\d{2}$/', (string) ($_GET['month'] ?? '')) ? (string) $_GET['month'] : date('Y-m');
+        $front->render('doctor_space', [
+            'pageTitle'     => 'Mon Agenda Médecin — Rendezvouya',
+            'currentPage'   => 'doctor_space',
+            'csrfToken'     => $csrfToken,
+            'cartCount'     => $cartCount,
+            'doctor'        => $doctor,
+            'appointments'  => $front->getUserAppointments($uid, 'doctor'),
+            'calendarMonth' => $month,
+            'flashSuccess'  => $flashSuccess,
+            'errors'        => $flashErrors,
+        ], 'layout');
+        break;
+
+    case 'doctor_rdv_status':
+        $auth->requireRole('doctor');
+        if ($method === 'POST') {
+            $res = $front->updateDoctorAppointmentStatus(
+                (int) ($_POST['appointment_id'] ?? 0),
+                (int) $_SESSION['user_id'],
+                (string) ($_POST['status'] ?? '')
+            );
+            $redirectWithFlash('index.php?action=doctor_space', $res);
+        }
+        header('Location: index.php?action=doctor_space');
+        break;
+
+    // --- ESPACE CLINIQUE : MEDECINS, OFFRES & CANDIDATURES ---
+    case 'clinic_space':
+        $auth->requireRole('clinic');
+        $uid = (int) $_SESSION['user_id'];
+        $clinic = $auth->findById($uid);
+        $dash = $front->getClinicDashboardData($clinic);
+        $front->render('clinic_space', [
+            'pageTitle'    => 'Espace Clinique — Rendezvouya',
+            'currentPage'  => 'clinic_space',
+            'csrfToken'    => $csrfToken,
+            'cartCount'    => $cartCount,
+            'clinic'       => $clinic,
+            'doctors'      => $dash['doctors'],
+            'offers'       => $dash['offers'],
+            'candidatures' => $dash['candidatures'],
+            'governorates' => AuthController::ALLOWED_GOVERNORATES,
+            'flashSuccess' => $flashSuccess,
+            'errors'       => $flashErrors,
+        ], 'layout');
+        break;
+
+    case 'clinic_offer_create':
+        $auth->requireRole('clinic');
+        if ($method === 'POST') {
+            $clinic = $auth->findById((int) $_SESSION['user_id']);
+            $res = $front->createOfferByClinic($clinic, $_POST);
+            $redirectWithFlash('index.php?action=clinic_space', $res);
+        }
+        header('Location: index.php?action=clinic_space');
+        break;
+
+    case 'clinic_candidature_status':
+        $auth->requireRole('clinic');
+        if ($method === 'POST') {
+            $clinic = $auth->findById((int) $_SESSION['user_id']);
+            $res = $front->updateCandidatureStatusByClinic(
+                $clinic,
+                (int) ($_POST['candidature_id'] ?? 0),
+                (string) ($_POST['status'] ?? '')
+            );
+            $redirectWithFlash('index.php?action=clinic_space', $res);
+        }
+        header('Location: index.php?action=clinic_space');
+        break;
+
     default:
-        header('Location: index.php?action=' . ($auth->isAuthenticated() ? 'directory' : 'login'));
+        header('Location: index.php?action=' . $defaultAction);
         break;
 }

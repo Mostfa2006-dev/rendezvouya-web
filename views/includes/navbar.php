@@ -11,45 +11,85 @@ $currentPage = (string) ($currentPage ?? 'login');
 $displayName = htmlspecialchars((string) ($_SESSION['full_name'] ?? ($_SESSION['username'] ?? '')), ENT_QUOTES, 'UTF-8');
 $displayRole = htmlspecialchars((string) ($_SESSION['role'] ?? 'user'), ENT_QUOTES, 'UTF-8');
 $cartCount = (int) ($cartCount ?? 0);
+
+$homeAction = match ($displayRole) {
+    'admin'  => 'admin_space',
+    'doctor' => 'doctor_space',
+    'clinic' => 'clinic_space',
+    default  => 'directory',
+};
 ?>
 <header class="fo-navbar">
     <div class="container nav-inner">
-        <a href="index.php?action=<?= $isLogged ? 'directory' : 'login' ?>" class="brand-logo">
+        <a href="index.php?action=<?= $isLogged ? $homeAction : 'login' ?>" class="brand-logo">
             <span class="brand-icon"><img src="assets/img/brand-icon.png" alt="Rendezvouya"></span>
-            <span>Rendezvouya <small class="env-pill">Votre espace santé</small></span>
+            <span>Rendezvouya</span>
         </a>
 
-        <nav class="nav-links" aria-label="Navigation principale">
+        <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="primary-nav-links">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i> Menu
+        </button>
+
+        <nav id="primary-nav-links" class="nav-links" aria-label="Navigation principale">
             <?php if ($isLogged): ?>
-                <a href="index.php?action=directory" class="nav-link <?= navActive('directory', $currentPage) ?>">
-                    <i class="fa-solid fa-user-doctor"></i> Médecins & RDV
-                </a>
-                <a href="index.php?action=assistant" class="nav-link <?= navActive('assistant', $currentPage) ?>">
-                    <i class="fa-solid fa-robot"></i> Assistant IA
-                </a>
-                <a href="index.php?action=user_space" class="nav-link <?= navActive('user_space', $currentPage) ?>">
-                    <i class="fa-solid fa-file-medical"></i> Ma Fiche
-                </a>
-                <a href="index.php?action=offers" class="nav-link <?= navActive('offers', $currentPage) ?>">
-                    <i class="fa-solid fa-hospital"></i> Cliniques & Offres
-                </a>
-                <a href="index.php?action=store" class="nav-link <?= navActive('store', $currentPage) ?>">
-                    <i class="fa-solid fa-cart-shopping"></i> Parapharmacie
-                    <?php if ($cartCount > 0): ?>
-                        <span class="cart-badge"><?= $cartCount ?></span>
-                    <?php endif; ?>
-                </a>
+                <?php if ($displayRole === 'doctor'): ?>
+                    <a href="index.php?action=doctor_space" class="nav-link <?= navActive('doctor_space', $currentPage) ?>" <?= $currentPage === 'doctor_space' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Mon Agenda
+                    </a>
+                    <a href="index.php?action=offers" class="nav-link <?= navActive('offers', $currentPage) ?>" <?= $currentPage === 'offers' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-hospital" aria-hidden="true"></i> Offres Cliniques
+                    </a>
+                    <a href="index.php?action=user_space" class="nav-link <?= navActive('user_space', $currentPage) ?>" <?= $currentPage === 'user_space' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-file-medical" aria-hidden="true"></i> Ma Fiche
+                    </a>
+                    <a href="index.php?action=store" class="nav-link <?= navActive('store', $currentPage) ?>" <?= $currentPage === 'store' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Parapharmacie
+                        <?php if ($cartCount > 0): ?><span class="cart-badge"><?= $cartCount ?></span><?php endif; ?>
+                    </a>
+                <?php elseif ($displayRole === 'clinic'): ?>
+                    <a href="index.php?action=clinic_space" class="nav-link <?= navActive('clinic_space', $currentPage) ?>" <?= $currentPage === 'clinic_space' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-hospital-user" aria-hidden="true"></i> Espace Clinique
+                    </a>
+                    <a href="index.php?action=directory" class="nav-link <?= navActive('directory', $currentPage) ?>" <?= $currentPage === 'directory' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-user-doctor" aria-hidden="true"></i> Annuaire Médecins
+                    </a>
+                    <a href="index.php?action=user_space" class="nav-link <?= navActive('user_space', $currentPage) ?>" <?= $currentPage === 'user_space' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-file-medical" aria-hidden="true"></i> Ma Fiche
+                    </a>
+                    <a href="index.php?action=store" class="nav-link <?= navActive('store', $currentPage) ?>" <?= $currentPage === 'store' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Parapharmacie
+                        <?php if ($cartCount > 0): ?><span class="cart-badge"><?= $cartCount ?></span><?php endif; ?>
+                    </a>
+                <?php else: ?>
+                    <a href="index.php?action=directory" class="nav-link <?= navActive('directory', $currentPage) ?>" <?= $currentPage === 'directory' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-user-doctor" aria-hidden="true"></i> Médecins &amp; RDV
+                    </a>
+                    <a href="index.php?action=user_space" class="nav-link <?= navActive('user_space', $currentPage) ?>" <?= $currentPage === 'user_space' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Ma Fiche &amp; Calendrier
+                    </a>
+                    <a href="index.php?action=assistant" class="nav-link <?= navActive('assistant', $currentPage) ?>" <?= $currentPage === 'assistant' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-robot" aria-hidden="true"></i> Assistant IA
+                    </a>
+                    <a href="index.php?action=offers" class="nav-link <?= navActive('offers', $currentPage) ?>" <?= $currentPage === 'offers' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-hospital" aria-hidden="true"></i> Cliniques &amp; Offres
+                    </a>
+                    <a href="index.php?action=store" class="nav-link <?= navActive('store', $currentPage) ?>" <?= $currentPage === 'store' ? 'aria-current="page"' : '' ?>>
+                        <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Parapharmacie
+                        <?php if ($cartCount > 0): ?><span class="cart-badge"><?= $cartCount ?></span><?php endif; ?>
+                    </a>
+                <?php endif; ?>
+
                 <?php if ($displayRole === 'admin'): ?>
-                    <a href="index.php?action=admin_space" class="nav-link nav-admin-btn">
-                        <i class="fa-solid fa-shield-halved"></i> Back Office
+                    <a href="index.php?action=admin_space" class="nav-link">
+                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Back Office
                     </a>
                 <?php endif; ?>
             <?php else: ?>
-                <a href="index.php?action=login" class="nav-link <?= navActive('login', $currentPage) ?>">
-                    <i class="fa-solid fa-right-to-bracket"></i> Connexion
+                <a href="index.php?action=login" class="nav-link <?= navActive('login', $currentPage) ?>" <?= $currentPage === 'login' ? 'aria-current="page"' : '' ?>>
+                    Connexion
                 </a>
-                <a href="index.php?action=register" class="nav-link <?= navActive('register', $currentPage) ?>">
-                    <i class="fa-solid fa-user-plus"></i> Inscription
+                <a href="index.php?action=register" class="nav-link <?= navActive('register', $currentPage) ?>" <?= $currentPage === 'register' ? 'aria-current="page"' : '' ?>>
+                    Inscription
                 </a>
             <?php endif; ?>
         </nav>
@@ -58,13 +98,11 @@ $cartCount = (int) ($cartCount ?? 0);
             <div class="nav-user-actions">
                 <div class="user-badge">
                     <span class="user-name"><?= $displayName ?></span>
-                    <span class="role-badge role-<?= $displayRole ?>"><?= strtoupper($displayRole) ?></span>
+                    <span class="role-badge"><?= strtoupper($displayRole) ?></span>
                 </div>
                 <form method="POST" action="index.php?action=logout" class="inline-form">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">
-                        <i class="fa-solid fa-power-off"></i> Déconnexion
-                    </button>
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Déconnexion</button>
                 </form>
             </div>
         <?php endif; ?>

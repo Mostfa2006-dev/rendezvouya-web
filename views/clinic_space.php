@@ -1,0 +1,206 @@
+<?php
+$e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
+/** @var UserModel $clinic */
+/** @var UserModel[] $doctors */
+/** @var ClinicOfferModel[] $offers */
+/** @var CandidatureModel[] $candidatures */
+$doctors = $doctors ?? [];
+$offers = $offers ?? [];
+$candidatures = $candidatures ?? [];
+$govs = $governorates ?? [];
+$errors = $errors ?? [];
+$flashSuccess = $flashSuccess ?? '';
+?>
+<div class="page-header">
+    <div>
+        <h1>Espace Clinique — <?= $e($clinic->getFullName() ?: $clinic->getUsername()) ?></h1>
+        <p>Gérez votre équipe de médecins, vos offres de recrutement et les candidatures reçues.</p>
+    </div>
+</div>
+
+<?php if ($flashSuccess !== ''): ?>
+    <div class="alert alert-success"><?= $e($flashSuccess) ?></div>
+<?php endif; ?>
+<?php if (!empty($errors)): ?>
+    <div class="alert alert-danger" role="alert">
+        <?php foreach ($errors as $err): ?>
+            <div><?= $e($err) ?></div>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+
+<div class="grid-3 mb-24">
+    <div class="card">
+        <div class="muted" style="font-size:0.8rem;font-weight:600;">MÉDECINS DE LA CLINIQUE (<?= strtoupper($e($clinic->getGovernorate())) ?>)</div>
+        <div style="font-size:1.6rem;font-weight:700;margin-top:0.2rem;"><?= count($doctors) ?></div>
+    </div>
+    <div class="card">
+        <div class="muted" style="font-size:0.8rem;font-weight:600;">MES OFFRES PUBLIÉES</div>
+        <div style="font-size:1.6rem;font-weight:700;margin-top:0.2rem;"><?= count($offers) ?></div>
+    </div>
+    <div class="card">
+        <div class="muted" style="font-size:0.8rem;font-weight:600;">CANDIDATURES REÇUES</div>
+        <div style="font-size:1.6rem;font-weight:700;margin-top:0.2rem;color:var(--primary);"><?= count($candidatures) ?></div>
+    </div>
+</div>
+
+<!-- 1. CANDIDATURES DE MEDECINS SOUHAITANT REJOINDRE LA CLINIQUE -->
+<section class="card mb-24">
+    <h2>Candidatures reçues (Médecins &amp; Praticiens)</h2>
+    <?php if (empty($candidatures)): ?>
+        <p class="muted">Aucune candidature reçue pour vos offres pour le moment.</p>
+    <?php else: ?>
+        <div tabindex="0" role="region" aria-label="Candidatures reçues" class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Candidat</th>
+                        <th scope="col">Poste demandé</th>
+                        <th scope="col">Expérience &amp; Motivation</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Décision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($candidatures as $cand): ?>
+                        <?php
+                        $st = $cand->getStatus();
+                        $badgeClass = match ($st) {
+                            'accepted' => 'badge-success',
+                            'rejected' => 'badge-danger',
+                            default    => 'badge-warning',
+                        };
+                        ?>
+                        <tr>
+                            <th scope="row">
+                                <?= $e($cand->getApplicantName()) ?><br>
+                                <small class="muted"><?= $e($cand->getApplicantEmail()) ?> &bull; <?= $e($cand->getApplicantPhone()) ?></small>
+                            </th>
+                            <td data-label="Poste"><?= $e($cand->getOfferTitle()) ?></td>
+                            <td data-label="Motivation">
+                                <strong><?= $cand->getExperienceYears() ?> ans</strong> — <?= $e($cand->getMotivation()) ?>
+                            </td>
+                            <td data-label="Statut"><span class="badge <?= $badgeClass ?>"><?= $e($st) ?></span></td>
+                            <td data-label="Décision">
+                                <form method="POST" action="index.php?action=clinic_candidature_status" class="inline-form">
+                                    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                    <input type="hidden" name="candidature_id" value="<?= $cand->getId() ?>">
+                                    <select name="status" style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;">
+                                        <option value="pending" <?= $st === 'pending' ? 'selected' : '' ?>>En attente</option>
+                                        <option value="accepted" <?= $st === 'accepted' ? 'selected' : '' ?>>Accepter</option>
+                                        <option value="rejected" <?= $st === 'rejected' ? 'selected' : '' ?>>Refuser</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Valider</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
+<!-- 2. MEDECINS DE LA CLINIQUE (MEME GOUVERNORAT) -->
+<section class="card mb-24">
+    <h2>Médecins de la clinique — <?= $e($clinic->getGovernorate()) ?></h2>
+    <?php if (empty($doctors)): ?>
+        <p class="muted">Aucun médecin enregistré dans le gouvernorat de <?= $e($clinic->getGovernorate()) ?>.</p>
+    <?php else: ?>
+        <div tabindex="0" role="region" aria-label="Liste des médecins" class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Médecin</th>
+                        <th scope="col">Spécialité</th>
+                        <th scope="col">Gouvernorat</th>
+                        <th scope="col">Contact</th>
+                        <th scope="col">Tarif</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($doctors as $doc): ?>
+                        <tr>
+                            <th scope="row"><?= $e($doc->getFullName()) ?></th>
+                            <td data-label="Spécialité"><span class="badge badge-info"><?= $e($doc->getSpecialty() ?: 'Médecine Générale') ?></span></td>
+                            <td data-label="Gouvernorat"><?= $e($doc->getGovernorate()) ?></td>
+                            <td data-label="Contact"><?= $e($doc->getEmail()) ?><br><small class="muted"><?= $e($doc->getPhone()) ?></small></td>
+                            <td data-label="Tarif"><strong><?= number_format($doc->getConsultationFee(), 0) ?> TND</strong></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
+<!-- 3. PUBLIER UNE OFFRE + MES OFFRES -->
+<div class="grid-2">
+    <section class="card">
+        <h2>Publier une offre de recrutement</h2>
+        <form method="POST" action="index.php?action=clinic_offer_create" class="form-stack" data-validate="true" novalidate>
+            <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+
+            <div class="form-group">
+                <label for="co_title">Intitulé du poste *</label>
+                <input type="text" id="co_title" name="title" placeholder="Ex: Cardiologue Senior" required data-validate-minlen="4">
+                <small class="field-error" aria-live="polite"></small>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="co_spec">Spécialité *</label>
+                    <input type="text" id="co_spec" name="specialty" placeholder="Ex: Cardiologie" required data-validate-minlen="2">
+                    <small class="field-error" aria-live="polite"></small>
+                </div>
+                <div class="form-group">
+                    <label for="co_gov">Gouvernorat</label>
+                    <select id="co_gov" name="governorate">
+                        <?php foreach ($govs as $gov): ?>
+                            <option value="<?= $e($gov) ?>" <?= $clinic->getGovernorate() === $gov ? 'selected' : '' ?>><?= $e($gov) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="co_contract">Type de contrat</label>
+                    <input type="text" id="co_contract" name="contract_type" value="CDI Temps Plein">
+                </div>
+                <div class="form-group">
+                    <label for="co_salary">Rémunération</label>
+                    <input type="text" id="co_salary" name="salary_range" placeholder="Ex: 4 500 - 6 000 TND">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="co_desc">Description du poste *</label>
+                <textarea id="co_desc" name="description" rows="3" placeholder="Missions, gardes, plateau technique..." required data-validate-minlen="10"></textarea>
+                <small class="field-error" aria-live="polite"></small>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Publier l'offre</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Mes offres publiées</h2>
+        <?php if (empty($offers)): ?>
+            <p class="muted">Vous n'avez pas encore publié d'offre.</p>
+        <?php else: ?>
+            <div class="form-stack">
+                <?php foreach ($offers as $off): ?>
+                    <div class="history-item">
+                        <div style="display:flex;justify-content:space-between;gap:0.5rem;">
+                            <strong><?= $e($off->getTitle()) ?></strong>
+                            <span class="badge badge-info"><?= $e($off->getContractType()) ?></span>
+                        </div>
+                        <small class="muted"><?= $e($off->getSpecialty()) ?> &bull; <?= $e($off->getGovernorate()) ?></small>
+                        <p style="margin:0.4rem 0 0;font-size:0.86rem;"><?= $e($off->getDescription()) ?></p>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+</div>

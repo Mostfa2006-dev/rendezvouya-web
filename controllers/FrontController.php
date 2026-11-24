@@ -32,99 +32,21 @@ class FrontController extends Controller
     }
 
     // ------------------------------------------------------------------------
-    // MODULE 2 : PROFILS MED.TN SIMPLIFIES "1-2-3" & SIMULATEUR CNAM
+    // MODULE 2 : ANNUAIRE MEDECINS & PRISE DE RDV
     // ------------------------------------------------------------------------
 
     /**
-     * Catalogue enrichi inspiré des profils Med.tn, traduit en langage très simple "1-2-3".
+     * Liste simple des spécialités médicales disponibles.
      */
     public function getMedSpecialtyCatalog(): array
     {
         return [
-            'Cardiologie' => [
-                'icon'         => 'fa-heart-pulse',
-                'simple_fr'    => 'Pour le cœur, la tension, les palpitations ou l\'essoufflement.',
-                'easy_steps'   => ['1. Mesure tension & ECG au cabinet', '2. Échographie cardiaque si besoin', '3. Ordonnance & suivi CNAM APCI'],
-                'acts'         => [
-                    ['label' => 'Consultation Cardiologie + ECG', 'price' => 90],
-                    ['label' => 'Échocardiographie Doppler', 'price' => 140],
-                    ['label' => 'Contrôle tension artérielle', 'price' => 70],
-                ],
-                'languages'    => 'Arabe • Français • Anglais',
-                'hours'        => 'Lun–Ven 08:30–17:30 • Sam 08:30–13:00',
-                'cnam_code'    => 'Conventionné CNAM (Code SP-CARD)',
-                'faq'          => 'Apportez vos anciennes analyses de sang et la liste de vos médicaments.',
-            ],
-            'Dermatologie' => [
-                'icon'         => 'fa-hand-dots',
-                'simple_fr'    => 'Pour la peau, les boutons, l\'eczéma, les démangeaisons ou les allergies cutanées.',
-                'easy_steps'   => ['1. Examen à la loupe (dermatoscope)', '2. Diagnostic rapide des taches', '3. Traitement crème ou soin adapté'],
-                'acts'         => [
-                    ['label' => 'Consultation Dermatologique', 'price' => 70],
-                    ['label' => 'Dermatoscopie grains de beauté', 'price' => 95],
-                    ['label' => 'Cryothérapie verrue', 'price' => 85],
-                ],
-                'languages'    => 'Arabe • Français',
-                'hours'        => 'Lun–Sam 09:00–17:00',
-                'cnam_code'    => 'Tiers Payant CNAM (Code SP-DERM)',
-                'faq'          => 'Évitez de mettre du maquillage ou des crèmes teintées avant la visite.',
-            ],
-            'Pédiatrie' => [
-                'icon'         => 'fa-baby',
-                'simple_fr'    => 'Pour les bébés et enfants : fièvre, toux, vaccins, croissance et alimentation.',
-                'easy_steps'   => ['1. Pesée, taille et courbe de croissance', '2. Examen doux oreilles & gorge', '3. Carnet de vaccination mis à jour'],
-                'acts'         => [
-                    ['label' => 'Consultation Enfant / Bébé', 'price' => 65],
-                    ['label' => 'Suivi mensuel & Vaccin', 'price' => 65],
-                    ['label' => 'Certificat crèche / école', 'price' => 50],
-                ],
-                'languages'    => 'Arabe • Français',
-                'hours'        => 'Lun–Sam 08:30–18:00',
-                'cnam_code'    => 'Conventionné CNAM (Code SP-PED)',
-                'faq'          => 'N\'oubliez pas le carnet de santé bleu/rose de votre enfant.',
-            ],
-            'Ophtalmologie' => [
-                'icon'         => 'fa-eye',
-                'simple_fr'    => 'Pour les yeux, la vue floue, le changement de lunettes ou l\'œil rouge.',
-                'easy_steps'   => ['1. Test rapide de la vue', '2. Mesure pression oculaire', '3. Ordonnance lunettes ou collyre'],
-                'acts'         => [
-                    ['label' => 'Bilan Vue + Ordonnance Lunettes', 'price' => 80],
-                    ['label' => 'Fond d\'œil diabétique', 'price' => 110],
-                    ['label' => 'Urgence œil rouge / corps étranger', 'price' => 90],
-                ],
-                'languages'    => 'Arabe • Français',
-                'hours'        => 'Lun–Ven 08:30–17:00',
-                'cnam_code'    => 'Conventionné CNAM (Code SP-OPHT)',
-                'faq'          => 'Apportez vos lunettes actuelles. Prévoir un accompagnant en cas de gouttes.',
-            ],
-            'ORL' => [
-                'icon'         => 'fa-ear-listen',
-                'simple_fr'    => 'Pour les oreilles (otite, bouchon), le nez bouché, les angines ou les vertiges.',
-                'easy_steps'   => ['1. Examen du tympan et des sinus', '2. Nettoyage ou test auditif rapide', '3. Traitement ciblé dès le 1er jour'],
-                'acts'         => [
-                    ['label' => 'Consultation ORL complète', 'price' => 75],
-                    ['label' => 'Lavage oreille / bouchon cérumen', 'price' => 85],
-                    ['label' => 'Audiogramme tonal', 'price' => 110],
-                ],
-                'languages'    => 'Arabe • Français',
-                'hours'        => 'Lun–Sam 09:00–17:30',
-                'cnam_code'    => 'Conventionné CNAM (Code SP-ORL)',
-                'faq'          => 'Signalez si vous avez déjà pris des antibiotiques ou des gouttes auriculaires.',
-            ],
-            'Médecine Générale' => [
-                'icon'         => 'fa-stethoscope',
-                'simple_fr'    => 'Votre médecin de famille pour fièvre, fatigue, bilan complet, certificat ou orientation.',
-                'easy_steps'   => ['1. Bilan complet en 15 minutes', '2. Ordonnance simple & lisible', '3. Orientation vers spécialiste si nécessaire'],
-                'acts'         => [
-                    ['label' => 'Consultation Médecin de Famille', 'price' => 50],
-                    ['label' => 'Renouvellement ordonnance CNAM', 'price' => 45],
-                    ['label' => 'Certificat d\'aptitude médicale', 'price' => 40],
-                ],
-                'languages'    => 'Arabe • Français',
-                'hours'        => 'Lun–Sam 08:00–19:00',
-                'cnam_code'    => 'Médecin de Famille CNAM (Filière Publique/Privée)',
-                'faq'          => 'Idéal comme premier point de contact si vos symptômes touchent plusieurs zones.',
-            ],
+            'Cardiologie'       => ['icon' => 'fa-heart-pulse', 'simple_fr' => 'Cœur, tension et essoufflement.'],
+            'Dermatologie'      => ['icon' => 'fa-hand-dots',   'simple_fr' => 'Peau, allergies et démangeaisons.'],
+            'Pédiatrie'         => ['icon' => 'fa-baby',        'simple_fr' => 'Santé des bébés et enfants.'],
+            'Ophtalmologie'     => ['icon' => 'fa-eye',         'simple_fr' => 'Yeux, vision et lunettes.'],
+            'ORL'               => ['icon' => 'fa-ear-listen',  'simple_fr' => 'Oreilles, nez, gorge et vertiges.'],
+            'Médecine Générale' => ['icon' => 'fa-stethoscope', 'simple_fr' => 'Bilan général et suivi familial.'],
         ];
     }
 
@@ -773,5 +695,150 @@ class FrontController extends Controller
         );
         $stmt->execute([':uid' => $userId]);
         return $stmt->fetchAll();
+    }
+
+    // ------------------------------------------------------------------------
+    // ESPACE MEDECIN : GESTION DE L'AGENDA & STATUT RDV
+    // ------------------------------------------------------------------------
+
+    public function updateDoctorAppointmentStatus(int $appointmentId, int $doctorId, string $status): array
+    {
+        $allowed = ['confirmed', 'pending', 'completed', 'cancelled'];
+        if ($appointmentId <= 0 || !in_array($status, $allowed, true)) {
+            return ['success' => false, 'errors' => ['Statut ou rendez-vous invalide.']];
+        }
+
+        $stmt = $this->db->prepare(
+            'UPDATE appointments SET status = :status WHERE id = :id AND doctor_id = :did'
+        );
+        $stmt->execute([':status' => $status, ':id' => $appointmentId, ':did' => $doctorId]);
+
+        if ($stmt->rowCount() === 0) {
+            return ['success' => false, 'errors' => ['Rendez-vous introuvable ou non autorisé.']];
+        }
+
+        $this->auth->logHistory($doctorId, 'RDV_STATUS', "Mise à jour du RDV #{$appointmentId} en {$status}");
+        return ['success' => true, 'message' => 'Statut du rendez-vous mis à jour.'];
+    }
+
+    // ------------------------------------------------------------------------
+    // ESPACE CLINIQUE : MEDECINS, OFFRES & CANDIDATURES RECUES
+    // ------------------------------------------------------------------------
+
+    public function getClinicDashboardData(UserModel $clinic): array
+    {
+        $clinicName = $clinic->getFullName() ?: $clinic->getUsername();
+
+        // Médecins rattachés à la clinique (même gouvernorat uniquement)
+        $stmtDoc = $this->db->prepare(
+            "SELECT * FROM users WHERE role = 'doctor' AND governorate = :gov ORDER BY full_name ASC"
+        );
+        $stmtDoc->execute([':gov' => $clinic->getGovernorate()]);
+        $doctors = [];
+        foreach ($stmtDoc->fetchAll() as $row) {
+            $doctors[] = UserModel::fromArray($row);
+        }
+
+        // Offres de cette clinique (ou toutes si la clinique n'a pas encore publié)
+        $stmtOff = $this->db->prepare(
+            'SELECT * FROM clinic_offers WHERE clinic_name = :cname ORDER BY id DESC'
+        );
+        $stmtOff->execute([':cname' => $clinicName]);
+        $offers = [];
+        foreach ($stmtOff->fetchAll() as $row) {
+            $offers[] = ClinicOfferModel::fromArray($row);
+        }
+
+        // Candidatures reçues pour les offres de cette clinique (jointure candidatures + clinic_offers)
+        $stmtCand = $this->db->prepare(
+            'SELECT c.*, o.title AS offer_title, o.clinic_name
+             FROM candidatures c
+             INNER JOIN clinic_offers o ON o.id = c.offer_id
+             WHERE o.clinic_name = :cname
+             ORDER BY c.id DESC'
+        );
+        $stmtCand->execute([':cname' => $clinicName]);
+        $candidatures = [];
+        foreach ($stmtCand->fetchAll() as $row) {
+            $candidatures[] = CandidatureModel::fromArray($row);
+        }
+
+        return [
+            'doctors'      => $doctors,
+            'offers'       => $offers,
+            'candidatures' => $candidatures,
+        ];
+    }
+
+    public function createOfferByClinic(UserModel $clinic, array $post): array
+    {
+        $clinicName = $clinic->getFullName() ?: $clinic->getUsername();
+        $title = trim((string) ($post['title'] ?? ''));
+        $specialty = trim((string) ($post['specialty'] ?? ''));
+        $governorate = trim((string) ($post['governorate'] ?? $clinic->getGovernorate()));
+        $contractType = trim((string) ($post['contract_type'] ?? 'CDI'));
+        $salaryRange = trim((string) ($post['salary_range'] ?? ''));
+        $description = trim((string) ($post['description'] ?? ''));
+
+        $errors = [];
+        if (mb_strlen($title) < 4) {
+            $errors[] = 'Le titre du poste est obligatoire (minimum 4 caractères).';
+        }
+        if (mb_strlen($specialty) < 2) {
+            $errors[] = 'La spécialité recherchée est obligatoire.';
+        }
+        if (mb_strlen($description) < 10) {
+            $errors[] = 'La description du poste doit contenir au moins 10 caractères.';
+        }
+
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO clinic_offers (clinic_name, title, specialty, governorate, contract_type, salary_range, description, status)
+             VALUES (:cname, :title, :spec, :gov, :contract, :salary, :desc, :status)'
+        );
+        $stmt->execute([
+            ':cname'    => $clinicName,
+            ':title'    => $title,
+            ':spec'     => $specialty,
+            ':gov'      => $governorate,
+            ':contract' => $contractType !== '' ? $contractType : 'CDI',
+            ':salary'   => $salaryRange,
+            ':desc'     => $description,
+            ':status'   => 'open',
+        ]);
+
+        $this->auth->logHistory($clinic->getId(), 'OFFER_CREATE', "Offre publiée : {$title}");
+        return ['success' => true, 'message' => 'Offre publiée avec succès.'];
+    }
+
+    public function updateCandidatureStatusByClinic(UserModel $clinic, int $candidatureId, string $status): array
+    {
+        $allowed = ['pending', 'accepted', 'rejected'];
+        if ($candidatureId <= 0 || !in_array($status, $allowed, true)) {
+            return ['success' => false, 'errors' => ['Statut ou candidature invalide.']];
+        }
+
+        $clinicName = $clinic->getFullName() ?: $clinic->getUsername();
+        $stmt = $this->db->prepare(
+            'UPDATE candidatures c
+             INNER JOIN clinic_offers o ON o.id = c.offer_id
+             SET c.status = :status
+             WHERE c.id = :id AND o.clinic_name = :cname'
+        );
+        $stmt->execute([
+            ':status' => $status,
+            ':id'     => $candidatureId,
+            ':cname'  => $clinicName,
+        ]);
+
+        if ($stmt->rowCount() === 0) {
+            return ['success' => false, 'errors' => ['Candidature introuvable pour votre clinique.']];
+        }
+
+        $this->auth->logHistory($clinic->getId(), 'CAND_STATUS', "Candidature #{$candidatureId} marquée {$status}");
+        return ['success' => true, 'message' => 'Statut de la candidature mis à jour.'];
     }
 }

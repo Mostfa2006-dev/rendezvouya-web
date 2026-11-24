@@ -6,43 +6,28 @@ $registered = isset($_GET['registered']);
 $timeout = isset($_GET['timeout']);
 $loggedOut = isset($_GET['logout']);
 ?>
-<section class="auth-section">
-    <div class="auth-split">
-        <div class="auth-hero-panel">
-            <div>
-                <img src="assets/img/brand-icon.png" alt="Rendezvouya" class="auth-hero-logo">
-                <h1>Votre santé, en toute simplicité.</h1>
-                <p>Prenez rendez-vous avec vos médecins en Tunisie, simulez votre remboursement CNAM en 1 clic, consultez notre Assistant Symptômes IA et gérez votre fiche médicale sécurisée.</p>
-            </div>
-            <div class="auth-hero-pills">
-                <span>🩺 Profils Med.tn 1-2-3</span>
-                <span>🟨 Simulateur CNAM</span>
-                <span>🤖 Triage Symptômes IA</span>
-                <span>🏥 Offres Cliniques</span>
-                <span>🛒 Parapharmacie</span>
-            </div>
-        </div>
-        <div class="auth-card">
+<section class="auth-wrapper">
+    <div class="card">
         <div class="auth-header">
-            <span class="auth-badge"><i class="fa-solid fa-lock"></i> Sécurité Sessions &amp; CSRF</span>
-            <h2>Connexion à Rendezvouya</h2>
-            <p>Accédez à votre espace patient, annuaire médical Med.tn ou console Back Office.</p>
+            <img src="assets/img/brand-icon.png" alt="Rendezvouya" style="width:44px;height:44px;border-radius:10px;">
+            <h1>Connexion</h1>
+            <p>Accédez à votre espace santé Rendezvouya.</p>
         </div>
 
         <?php if ($registered): ?>
-            <div class="alert alert-success">Compte créé avec succès ! Vous pouvez maintenant vous connecter.</div>
+            <div class="alert alert-success">Compte créé avec succès. Vous pouvez vous connecter.</div>
         <?php endif; ?>
         <?php if ($timeout): ?>
-            <div class="alert alert-warning">Votre session a expiré après 30 minutes d'inactivité. Veuillez vous reconnecter.</div>
+            <div class="alert alert-warning">Votre session a expiré après 30 minutes d'inactivité.</div>
         <?php endif; ?>
         <?php if ($loggedOut): ?>
-            <div class="alert alert-info">Vous avez été déconnecté(e) en toute sécurité.</div>
+            <div class="alert alert-info">Vous avez été déconnecté(e).</div>
         <?php endif; ?>
 
         <?php if (!empty($errors)): ?>
             <div class="alert alert-danger" role="alert">
                 <?php foreach ($errors as $err): ?>
-                    <div><i class="fa-solid fa-circle-exclamation"></i> <?= $e($err) ?></div>
+                    <div><?= $e($err) ?></div>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
@@ -58,6 +43,7 @@ $loggedOut = isset($_GET['logout']);
                     name="email"
                     value="<?= $e($old['email'] ?? '') ?>"
                     placeholder="exemple@rendezvouya.tn"
+                    autocomplete="email"
                     required
                     data-validate-type="email"
                 >
@@ -71,30 +57,28 @@ $loggedOut = isset($_GET['logout']);
                     id="login_password"
                     name="password"
                     placeholder="Votre mot de passe"
+                    autocomplete="current-password"
                     required
                     data-validate-minlen="1"
                 >
                 <small class="field-error" aria-live="polite"></small>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-block">
-                <i class="fa-solid fa-right-to-bracket"></i> Se connecter
-            </button>
+            <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
         </form>
 
         <div class="auth-footer">
-            Pas encore inscrit ? <a href="index.php?action=register">Créer un compte patient</a>
+            Pas encore de compte ? <a href="index.php?action=register">Créer un compte patient</a>
         </div>
 
         <div class="demo-box">
-            <strong><i class="fa-solid fa-key"></i> Comptes de démonstration ESPRIT (mot de passe : <code>password</code>)</strong>
+            <strong>Comptes de démonstration (mot de passe : <code>password</code>)</strong>
             <ul>
-                <li><strong>Admin Back Office :</strong> <code>admin@rendezvouya.tn</code></li>
-                <li><strong>Patient Front Office :</strong> <code>patient@rendezvouya.tn</code></li>
-                <li><strong>Médecin Cardiologue :</strong> <code>amira.khelifi@rendezvouya.tn</code></li>
+                <li><strong>Admin :</strong> <code>admin@rendezvouya.tn</code></li>
+                <li><strong>Patient :</strong> <code>patient@rendezvouya.tn</code></li>
+                <li><strong>Médecin :</strong> <code>amira.khelifi@rendezvouya.tn</code></li>
                 <li><strong>Clinique :</strong> <code>clinique@rendezvouya.tn</code></li>
             </ul>
         </div>
-    </div>
     </div>
 </section>

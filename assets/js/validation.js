@@ -1,25 +1,33 @@
 /**
- * Rendezvouya — Contrôle & Validation Client JavaScript + Interactions UI (Sans inline JS)
+ * Rendezvouya — Validation Client JavaScript + Interactions UI
  */
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. VALIDATION DES FORMULAIRES (data-validate="true")
-    const forms = document.querySelectorAll('form[data-validate="true"]');
-
-    const clearFieldError = (input) => {
-        input.classList.remove('input-invalid');
-        const group = input.closest('.form-group');
-        const errEl = group ? group.querySelector('.field-error') : null;
-        if (errEl) {
-            errEl.textContent = '';
-        }
-    };
+    const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
 
     const setFieldError = (input, message) => {
         input.classList.add('input-invalid');
+        if (!supportsUserInvalid) {
+            input.classList.add('user-invalid-fallback');
+            input.classList.remove('user-valid-fallback');
+        }
+        input.setAttribute('aria-invalid', 'true');
         const group = input.closest('.form-group');
         const errEl = group ? group.querySelector('.field-error') : null;
         if (errEl) {
             errEl.textContent = message;
+        }
+    };
+
+    const clearFieldError = (input) => {
+        input.classList.remove('input-invalid', 'user-invalid-fallback');
+        if (!supportsUserInvalid) {
+            input.classList.add('user-valid-fallback');
+        }
+        input.setAttribute('aria-invalid', 'false');
+        const group = input.closest('.form-group');
+        const errEl = group ? group.querySelector('.field-error') : null;
+        if (errEl) {
+            errEl.textContent = '';
         }
     };
 
@@ -75,24 +83,35 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     };
 
-    forms.forEach((form) => {
+    // Validation après interaction (blur) puis à la saisie si déjà touché, et à la soumission
+    document.querySelectorAll('form[data-validate="true"]').forEach((form) => {
         const inputs = form.querySelectorAll('input, select, textarea');
         inputs.forEach((input) => {
-            input.addEventListener('input', () => validateInput(input));
-            input.addEventListener('blur', () => validateInput(input));
+            input.setAttribute('aria-invalid', 'false');
+            let touched = false;
+            input.addEventListener('blur', () => {
+                touched = true;
+                validateInput(input);
+            });
+            input.addEventListener('input', () => {
+                if (touched || input.classList.contains('input-invalid')) {
+                    validateInput(input);
+                }
+            });
         });
 
         form.addEventListener('submit', (event) => {
             let valid = true;
+            let firstInvalid = null;
 
             inputs.forEach((input) => {
                 if (input.disabled) return;
                 if (!validateInput(input)) {
                     valid = false;
+                    if (!firstInvalid) firstInvalid = input;
                 }
             });
 
-            // Validation conditionnelle carte bancaire / e-Dinar sur Checkout Store
             if (form.id === 'checkout-form') {
                 const pmSelect = document.getElementById('chk_method');
                 if (pmSelect && (pmSelect.value === 'card' || pmSelect.value === 'edinar')) {
@@ -122,120 +141,76 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!valid) {
                 event.preventDefault();
-                const firstInvalid = form.querySelector('.input-invalid');
-                if (firstInvalid) {
-                    firstInvalid.focus();
-                }
+                if (firstInvalid) firstInvalid.focus();
             }
         });
     });
 
-    // 2. SIMULATEUR CNAM INTERACTIF SUR PROFILS MEDECINS (Module 2)
-    document.querySelectorAll('.js-cnam-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const box = btn.closest('.cnam-sim-box');
-            if (!box) return;
-            const fee = parseFloat(box.dataset.baseFee || '60');
-            const rate = parseFloat(btn.dataset.rate || '0');
-            box.querySelectorAll('.js-cnam-btn').forEach((b) => b.classList.remove('active'));
-            btn.classList.add('active');
-
-            const reimb = (fee * rate).toFixed(2);
-            const rest = Math.max(0, fee - fee * rate).toFixed(2);
-            const reimbEl = box.querySelector('.js-cnam-reimb');
-            const payEl = box.querySelector('.js-cnam-pay');
-            if (reimbEl) reimbEl.textContent = reimb;
-            if (payEl) payEl.textContent = rest;
-
-            const cardSelect = document.getElementById('rdv_cnam_card');
-            if (cardSelect && btn.dataset.card) {
-                cardSelect.value = btn.dataset.card;
-            }
+    // Menu mobile responsive
+    const navToggle = document.getElementById('nav-toggle');
+    const navMenu = document.getElementById('primary-nav-links');
+    if (navToggle && navMenu) {
+        navToggle.addEventListener('click', () => {
+            const expanded = navToggle.getAttribute('aria-expanded') === 'true';
+            navToggle.setAttribute('aria-expanded', String(!expanded));
+            navMenu.classList.toggle('is-open', !expanded);
         });
-    });
+    }
 
-    // Clic sur acte médical Med.tn ou bouton Réserver
-    document.querySelectorAll('.js-select-act').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const docSelect = document.getElementById('rdv_doctor_id');
-            const reasonInput = document.getElementById('rdv_reason');
-            if (docSelect && btn.dataset.doctorId) docSelect.value = btn.dataset.doctorId;
-            if (reasonInput && btn.dataset.actLabel) reasonInput.value = btn.dataset.actLabel;
-            document.getElementById('booking-panel')?.scrollIntoView({ behavior: 'smooth' });
-        });
-    });
-
-    document.querySelectorAll('.js-open-booking').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const docSelect = document.getElementById('rdv_doctor_id');
-            if (docSelect && btn.dataset.doctorId) docSelect.value = btn.dataset.doctorId;
-            document.getElementById('booking-panel')?.scrollIntoView({ behavior: 'smooth' });
-        });
-    });
-
-    // 3. SELECTION OFFRE CLINIQUE (Module 3)
-    document.querySelectorAll('.js-select-offer').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const select = document.getElementById('cand_offer_id');
-            if (select && btn.dataset.offerId) {
-                select.value = btn.dataset.offerId;
-            }
-            document.getElementById('candidature-form-card')?.scrollIntoView({ behavior: 'smooth' });
-        });
-    });
-
-    // 4. BASCULE CHAMPS CARTE BANCAIRE / LIVRAISON (Module 5)
-    const pmSelect = document.getElementById('chk_method');
-    const cardBlock = document.getElementById('card-fields-block');
-    if (pmSelect && cardBlock) {
+    // Affichage conditionnel des champs carte bancaire / e-Dinar
+    const paymentSelect = document.getElementById('chk_method');
+    const cardFields = document.getElementById('card-fields-group');
+    if (paymentSelect && cardFields) {
         const toggleCardFields = () => {
-            cardBlock.style.display = pmSelect.value === 'cash_on_delivery' ? 'none' : 'flex';
+            const needsCard = paymentSelect.value === 'card' || paymentSelect.value === 'edinar';
+            cardFields.style.display = needsCard ? 'block' : 'none';
         };
-        pmSelect.addEventListener('change', toggleCardFields);
+        paymentSelect.addEventListener('change', toggleCardFields);
         toggleCardFields();
     }
 
-    // 5. CHIPS SYMPTOMES RAPIDES CHATBOT IA (Module 6)
-    document.querySelectorAll('.js-fill-symptom').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const textarea = document.getElementById('ai_symptoms');
-            if (textarea && btn.dataset.text) {
-                textarea.value = btn.dataset.text;
-                textarea.focus();
-            }
-        });
-    });
-
-    // 6. BACK OFFICE : REMPLISSAGE DU PANNEAU DE MODIFICATION UTILISATEUR + CONFIRMATION SUPPRESSION
-    const editPanel = document.getElementById('edit-user-panel');
-    document.querySelectorAll('.js-edit-user').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            if (!editPanel) return;
-            document.getElementById('edit_user_id').value = btn.dataset.id || '';
-            document.getElementById('edit-user-badge').textContent = `#${btn.dataset.id} (@${btn.dataset.username})`;
-            document.getElementById('edit_username').value = btn.dataset.username || '';
-            document.getElementById('edit_full_name').value = btn.dataset.fullname || '';
-            document.getElementById('edit_email').value = btn.dataset.email || '';
-            document.getElementById('edit_role').value = btn.dataset.role || 'user';
-            document.getElementById('edit_phone').value = btn.dataset.phone || '';
-            document.getElementById('edit_governorate').value = btn.dataset.governorate || 'Tunis';
-            document.getElementById('edit_specialty').value = btn.dataset.specialty || '';
-            document.getElementById('edit_fee').value = btn.dataset.fee || '60';
-            editPanel.classList.remove('is-hidden');
-            editPanel.scrollIntoView({ behavior: 'smooth' });
-        });
-    });
-
-    document.getElementById('close-edit-panel')?.addEventListener('click', () => {
-        editPanel?.classList.add('is-hidden');
-    });
-
-    document.querySelectorAll('.js-confirm-delete').forEach((form) => {
+    // Confirmation suppression
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
         form.addEventListener('submit', (event) => {
-            const msg = form.dataset.confirm || 'Confirmer cette suppression ?';
+            const msg = form.getAttribute('data-confirm') || 'Confirmer cette action ?';
             if (!window.confirm(msg)) {
                 event.preventDefault();
             }
         });
     });
+
+    // Panneau d'édition utilisateur (Back Office)
+    const editPanel = document.getElementById('edit-user-panel');
+    const closeEditBtn = document.getElementById('close-edit-panel');
+    if (editPanel) {
+        document.querySelectorAll('.js-edit-user').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const setVal = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = val || '';
+                };
+                setVal('edit_user_id', btn.dataset.id);
+                setVal('edit_username', btn.dataset.username);
+                setVal('edit_full_name', btn.dataset.fullname);
+                setVal('edit_email', btn.dataset.email);
+                setVal('edit_role', btn.dataset.role);
+                setVal('edit_phone', btn.dataset.phone);
+                setVal('edit_governorate', btn.dataset.governorate);
+                setVal('edit_specialty', btn.dataset.specialty);
+                setVal('edit_fee', btn.dataset.fee);
+
+                const badge = document.getElementById('edit-user-badge');
+                if (badge) badge.textContent = '#' + (btn.dataset.id || '') + ' ' + (btn.dataset.username || '');
+
+                editPanel.classList.remove('is-hidden');
+                editPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        if (closeEditBtn) {
+            closeEditBtn.addEventListener('click', () => {
+                editPanel.classList.add('is-hidden');
+            });
+        }
+    }
 });

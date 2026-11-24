@@ -5,213 +5,205 @@ $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUO
 $categories = $categories ?? [];
 $products = $products ?? [];
 $selectedCategory = (int) ($selectedCategory ?? 0);
-$cart = $cart ?? ['items' => [], 'total' => 0.0, 'count' => 0];
+$cart = $cart ?? ['items' => [], 'total' => 0.0];
 $orders = $orders ?? [];
 $govs = $governorates ?? [];
 $errors = $errors ?? [];
 $flashSuccess = $flashSuccess ?? '';
 ?>
-<div class="page-banner">
+<div class="page-header">
     <div>
-        <span class="module-pill">Modules 4 &amp; 5 &bull; Produits / Catégories // Panier / Carte / Paiement</span>
-        <h1>Parapharmacie &amp; Équipements Médicaux</h1>
-        <p>Parcourez nos appareils certifiés par catégorie, ajoutez au panier et réglez par Carte Bancaire, e-Dinar ou à la livraison.</p>
+        <h1>Parapharmacie &amp; Commandes</h1>
+        <p>Produits médicaux par catégorie, panier en session et paiement sécurisé.</p>
     </div>
 </div>
 
 <?php if ($flashSuccess !== ''): ?>
-    <div class="alert alert-success"><i class="fa-solid fa-circle-check"></i> <?= $e($flashSuccess) ?></div>
+    <div class="alert alert-success"><?= $e($flashSuccess) ?></div>
 <?php endif; ?>
 <?php if (!empty($errors)): ?>
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
         <?php foreach ($errors as $err): ?>
-            <div><i class="fa-solid fa-circle-exclamation"></i> <?= $e($err) ?></div>
+            <div><?= $e($err) ?></div>
         <?php endforeach; ?>
     </div>
 <?php endif; ?>
 
-<div class="quick-filter-pills mb-24">
-    <a href="index.php?action=store" class="quick-pill <?= $selectedCategory === 0 ? 'active' : '' ?>">Toutes les catégories</a>
-    <?php foreach ($categories as $cat): ?>
-        <a href="index.php?action=store&category=<?= (int) $cat['id'] ?>" class="quick-pill <?= $selectedCategory === (int) $cat['id'] ? 'active' : '' ?>">
-            <?= $e($cat['name']) ?>
-        </a>
-    <?php endforeach; ?>
-</div>
-
-<div class="grid-2-uneven">
-    <div class="products-grid">
-        <?php foreach ($products as $prod): ?>
-            <article class="card product-card">
-                <div class="card-header">
-                    <span class="spec-badge"><?= $e($prod->getCategoryName()) ?></span>
-                    <?php if ($prod->isCnamReimbursable()): ?>
-                        <span class="badge-cnam">Éligible CNAM</span>
-                    <?php endif; ?>
-                </div>
-                <h3><?= $e($prod->getName()) ?></h3>
-                <small class="muted">Réf : <?= $e($prod->getSku()) ?> &bull; Stock : <strong><?= $prod->getStock() ?></strong></small>
-                <p><?= $e($prod->getDescription()) ?></p>
-                <div class="product-buy-row">
-                    <strong class="price-tnd"><?= number_format($prod->getPriceTnd(), 2) ?> TND</strong>
-                    <?php if ($prod->getStock() > 0): ?>
-                        <form method="POST" action="index.php?action=cart_add" class="inline-form">
-                            <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
-                            <input type="hidden" name="product_id" value="<?= $prod->getId() ?>">
-                            <input type="number" name="qty" value="1" min="1" max="<?= $prod->getStock() ?>" class="qty-input" aria-label="Quantité">
-                            <button type="submit" class="btn btn-primary btn-sm">
-                                <i class="fa-solid fa-cart-plus"></i> Ajouter
-                            </button>
-                        </form>
-                    <?php else: ?>
-                        <span class="status-pill status-cancelled">Rupture</span>
-                    <?php endif; ?>
-                </div>
-            </article>
+<div class="card mb-24">
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <a href="index.php?action=store" class="btn btn-sm <?= $selectedCategory === 0 ? 'btn-primary' : 'btn-outline' ?>">Toutes les catégories</a>
+        <?php foreach ($categories as $cat): ?>
+            <a href="index.php?action=store&category_id=<?= (int) $cat['id'] ?>" class="btn btn-sm <?= $selectedCategory === (int) $cat['id'] ? 'btn-primary' : 'btn-outline' ?>">
+                <?= $e($cat['name']) ?>
+            </a>
         <?php endforeach; ?>
     </div>
+</div>
 
-    <!-- PANIER + PAIEMENT CARTE / E-DINAR / LIVRAISON -->
-    <div class="card">
-        <div class="card-header">
-            <h2><i class="fa-solid fa-basket-shopping"></i> Mon Panier (<?= (int) $cart['count'] ?>)</h2>
-            <strong class="price-tnd"><?= number_format((float) $cart['total'], 2) ?> TND</strong>
-        </div>
-
-        <?php if (empty($cart['items'])): ?>
-            <p class="muted">Votre panier est vide. Ajoutez un dispositif médical depuis le catalogue.</p>
+<div class="grid-2 mb-24">
+    <div>
+        <h2 style="margin-top:0;">Catalogue Produits</h2>
+        <?php if (empty($products)): ?>
+            <div class="card"><p class="muted">Aucun produit dans cette catégorie.</p></div>
         <?php else: ?>
-            <ul class="cart-list">
-                <?php foreach ($cart['items'] as $item): ?>
-                    <li>
-                        <div>
-                            <strong><?= $e($item['name']) ?></strong>
-                            <small class="muted">Quantité : <?= (int) $item['qty'] ?> &times; <?= number_format((float) $item['price_tnd'], 2) ?> TND</small>
+            <div class="form-stack">
+                <?php foreach ($products as $prod): ?>
+                    <article class="card">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;">
+                            <div>
+                                <h3 style="margin-bottom:0.25rem;"><?= $e($prod->getName()) ?></h3>
+                                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+                                    <span class="badge"><?= $e($prod->getCategoryName()) ?></span>
+                                    <span class="badge <?= $prod->getStock() > 0 ? 'badge-success' : 'badge-danger' ?>">
+                                        Stock : <?= $prod->getStock() ?>
+                                    </span>
+                                    <?php if ($prod->isCnamReimbursable()): ?>
+                                        <span class="badge badge-info">CNAM</span>
+                                    <?php endif; ?>
+                                </div>
+                                <p class="muted" style="font-size:0.88rem;margin:0;"><?= $e($prod->getDescription()) ?></p>
+                            </div>
+                            <div class="price-tag"><?= number_format($prod->getPriceTnd(), 2) ?> TND</div>
                         </div>
-                        <div class="cart-line-right">
-                            <strong><?= number_format((float) $item['line_total'], 2) ?> TND</strong>
-                            <form method="POST" action="index.php?action=cart_remove" class="inline-form">
+
+                        <?php if ($prod->getStock() > 0): ?>
+                            <form method="POST" action="index.php?action=cart_add" class="inline-form mt-16">
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
-                                <input type="hidden" name="product_id" value="<?= (int) $item['id'] ?>">
-                                <button type="submit" class="btn-icon-del" title="Retirer">&times;</button>
+                                <input type="hidden" name="product_id" value="<?= $prod->getId() ?>">
+                                <input type="number" name="qty" value="1" min="1" max="<?= $prod->getStock() ?>" style="width:80px;">
+                                <button type="submit" class="btn btn-primary btn-sm">Ajouter au panier</button>
                             </form>
-                        </div>
-                    </li>
+                        <?php endif; ?>
+                    </article>
                 <?php endforeach; ?>
-            </ul>
+            </div>
+        <?php endif; ?>
+    </div>
 
-            <hr class="divider">
+    <aside class="card" style="align-self:start;">
+        <h2>Mon Panier &amp; Paiement</h2>
+        <?php if (empty($cart['items'])): ?>
+            <p class="muted">Votre panier est vide.</p>
+        <?php else: ?>
+            <div class="form-stack mb-16">
+                <?php foreach ($cart['items'] as $item): ?>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;border-bottom:1px solid var(--border);">
+                        <div>
+                            <strong><?= $e($item['name'] ?? '') ?></strong><br>
+                            <small class="muted"><?= (int) ($item['qty'] ?? 1) ?> x <?= number_format((float) ($item['price_tnd'] ?? 0), 2) ?> TND = <strong><?= number_format((float) ($item['line_total'] ?? 0), 2) ?> TND</strong></small>
+                        </div>
+                        <form method="POST" action="index.php?action=cart_remove" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                            <input type="hidden" name="product_id" value="<?= (int) ($item['id'] ?? 0) ?>">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Retirer</button>
+                        </form>
+                    </div>
+                <?php endforeach; ?>
+                <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1.05rem;">
+                    <span>Total</span>
+                    <span><?= number_format((float) $cart['total'], 2) ?> TND</span>
+                </div>
+            </div>
 
-            <h3><i class="fa-regular fa-credit-card"></i> Validation &amp; Paiement</h3>
-            <form method="POST" action="index.php?action=checkout" class="form-stack" data-validate="true" id="checkout-form" novalidate>
+            <form method="POST" action="index.php?action=checkout" id="checkout-form" class="form-stack" data-validate="true" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
 
                 <div class="form-group">
-                    <label for="chk_name">Nom du destinataire *</label>
-                    <input type="text" id="chk_name" name="customer_name" value="<?= $e($_SESSION['full_name'] ?? '') ?>" required data-validate-minlen="3">
-                    <small class="field-error"></small>
+                    <label for="chk_name">Nom complet *</label>
+                    <input type="text" id="chk_name" name="customer_name" autocomplete="name" required data-validate-minlen="3">
+                    <small class="field-error" aria-live="polite"></small>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="chk_phone">Téléphone *</label>
+                        <input type="tel" id="chk_phone" name="customer_phone" placeholder="22345678" autocomplete="tel" required data-validate-type="phone">
+                        <small class="field-error" aria-live="polite"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="chk_gov">Gouvernorat *</label>
+                        <select id="chk_gov" name="governorate" required>
+                            <?php foreach ($govs as $gov): ?>
+                                <option value="<?= $e($gov) ?>"><?= $e($gov) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="chk_phone">Téléphone Tunisie (8 chiffres) *</label>
-                    <input type="text" id="chk_phone" name="customer_phone" placeholder="22345678" required data-validate-type="phone">
-                    <small class="field-error"></small>
-                </div>
-
-                <div class="form-group">
-                    <label for="chk_gov">Gouvernorat</label>
-                    <select id="chk_gov" name="governorate">
-                        <?php foreach ($govs as $gov): ?>
-                            <option value="<?= $e($gov) ?>"><?= $e($gov) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="chk_addr">Adresse complète de livraison *</label>
-                    <input type="text" id="chk_addr" name="delivery_address" placeholder="Rue, Immeuble, Ville..." required data-validate-minlen="8">
-                    <small class="field-error"></small>
+                    <label for="chk_addr">Adresse de livraison *</label>
+                    <input type="text" id="chk_addr" name="delivery_address" autocomplete="street-address" required data-validate-minlen="5">
+                    <small class="field-error" aria-live="polite"></small>
                 </div>
 
                 <div class="form-group">
                     <label for="chk_method">Mode de paiement *</label>
-                    <select id="chk_method" name="payment_method">
-                        <option value="card">Carte Bancaire (CIB / Visa / Mastercard)</option>
-                        <option value="edinar">Carte e-Dinar Poste Tunisienne</option>
-                        <option value="cash_on_delivery">Paiement en espèces à la livraison</option>
+                    <select id="chk_method" name="payment_method" required>
+                        <option value="card">Carte Bancaire</option>
+                        <option value="edinar">Carte e-Dinar</option>
+                        <option value="cash_on_delivery">Espèces à la livraison</option>
                     </select>
                 </div>
 
-                <div id="card-fields-block" class="card-payment-box">
+                <div id="card-fields-group" class="form-stack">
                     <div class="form-group">
                         <label for="chk_holder">Titulaire de la carte *</label>
-                        <input type="text" id="chk_holder" name="card_holder" placeholder="YOUSSEF BEN ALI">
-                        <small class="field-error"></small>
+                        <input type="text" id="chk_holder" name="card_holder" autocomplete="cc-name">
+                        <small class="field-error" aria-live="polite"></small>
                     </div>
                     <div class="form-group">
-                        <label for="chk_number">Numéro de carte (12-19 chiffres) *</label>
-                        <input type="text" id="chk_number" name="card_number" placeholder="4242 4242 4242 4242">
-                        <small class="field-error"></small>
+                        <label for="chk_number">Numéro de carte *</label>
+                        <input type="text" id="chk_number" name="card_number" placeholder="4242 4242 4242 4242" autocomplete="cc-number">
+                        <small class="field-error" aria-live="polite"></small>
                     </div>
-                    <div class="form-grid-2">
+                    <div class="form-row-2">
                         <div class="form-group">
                             <label for="chk_exp">Expiration (MM/AA) *</label>
-                            <input type="text" id="chk_exp" name="card_expiry" placeholder="08/28">
-                            <small class="field-error"></small>
+                            <input type="text" id="chk_exp" name="card_expiry" placeholder="12/28" autocomplete="cc-exp">
+                            <small class="field-error" aria-live="polite"></small>
                         </div>
                         <div class="form-group">
                             <label for="chk_cvv">CVV *</label>
-                            <input type="password" id="chk_cvv" name="card_cvv" maxlength="4" placeholder="123">
-                            <small class="field-error"></small>
+                            <input type="text" id="chk_cvv" name="card_cvv" placeholder="123" autocomplete="cc-csc">
+                            <small class="field-error" aria-live="polite"></small>
                         </div>
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-primary btn-block">
-                    <i class="fa-solid fa-lock"></i> Payer &amp; Confirmer (<?= number_format((float) $cart['total'], 2) ?> TND)
-                </button>
+                <button type="submit" class="btn btn-primary btn-block">Valider la commande</button>
             </form>
         <?php endif; ?>
-    </div>
+    </aside>
 </div>
 
-<div class="card mt-24">
-    <div class="card-header">
-        <h2><i class="fa-solid fa-receipt"></i> Mes Commandes Récentes</h2>
-    </div>
-    <div class="table-responsive">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Articles</th>
-                    <th>Livraison</th>
-                    <th>Paiement</th>
-                    <th>Total</th>
-                    <th>Statut</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if (empty($orders)): ?>
-                    <tr><td colspan="6" class="muted">Aucune commande enregistrée.</td></tr>
-                <?php else: ?>
-                    <?php foreach ($orders as $order): ?>
+<section class="card">
+    <h2>Mes Commandes</h2>
+    <?php if (empty($orders)): ?>
+        <p class="muted">Aucune commande passée pour le moment.</p>
+    <?php else: ?>
+        <div tabindex="0" role="region" aria-label="Historique de mes commandes" class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Articles</th>
+                        <th scope="col">Paiement</th>
+                        <th scope="col">Total</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($orders as $ord): ?>
                         <tr>
-                            <td>#<?= $order->getId() ?></td>
-                            <td><?= $e($order->getItemsSummary()) ?></td>
-                            <td><?= $e($order->getGovernorate()) ?> &mdash; <small><?= $e($order->getDeliveryAddress()) ?></small></td>
-                            <td>
-                                <?= strtoupper($e($order->getPaymentMethod())) ?>
-                                <?php if ($order->getCardLast4() !== ''): ?>
-                                    <small class="muted">(**** <?= $e($order->getCardLast4()) ?>)</small>
-                                <?php endif; ?>
-                            </td>
-                            <td><strong><?= number_format($order->getTotalTnd(), 2) ?> TND</strong></td>
-                            <td><span class="status-pill status-<?= $e($order->getStatus()) ?>"><?= $e($order->getStatus()) ?></span></td>
+                            <th scope="row"><?= $e($ord->getItemsSummary()) ?></th>
+                            <td data-label="Paiement"><?= $e($ord->getPaymentMethod()) ?></td>
+                            <td data-label="Total"><?= number_format($ord->getTotalTnd(), 2) ?> TND</td>
+                            <td data-label="Statut"><span class="badge"><?= $e($ord->getStatus()) ?></span></td>
+                            <td data-label="Date"><?= $e($ord->getCreatedAt()) ?></td>
                         </tr>
                     <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
